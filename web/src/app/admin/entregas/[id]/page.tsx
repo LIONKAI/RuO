@@ -99,15 +99,15 @@ export default async function EntregaDetallePage({ params }: { params: Promise<{
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-                    <div className="corners border border-neutral-200 bg-white p-5">
+                    <div className="corners flex flex-col border border-neutral-200 bg-white p-5">
                         <p className="eyebrow mb-3">Foto de entrega</p>
                         {photoUrl
                             ? (
                                 <div>
-                                    <a href={photoUrl} target="_blank" rel="noreferrer">
-                                        <img src={photoUrl} alt="Foto de entrega" className="h-36 w-auto rounded-xl border border-neutral-100 object-cover transition-transform hover:scale-[1.02]" />
+                                    <a href={photoUrl} target="_blank" rel="noreferrer" className="flex h-36 w-36 items-center justify-center overflow-hidden rounded-xl border border-neutral-100 bg-neutral-50">
+                                        <img src={photoUrl} alt="Foto de entrega" className="h-full w-full object-cover transition-transform hover:scale-105" />
                                     </a>
-                                    <p className="mt-1.5 flex gap-3 text-xs">
+                                    <p className="mt-1.5 flex h-4 gap-3 text-xs">
                                         <a href={photoUrl} target="_blank" rel="noreferrer" className="font-semibold text-ruo-600 hover:underline">Ampliar</a>
                                         <a href={photoUrl} download={`entrega-${dest.id}.jpg`} className="font-semibold text-ruo-600 hover:underline">Descargar</a>
                                     </p>
@@ -115,15 +115,15 @@ export default async function EntregaDetallePage({ params }: { params: Promise<{
                             )
                             : <p className="text-sm text-neutral-400">Sin foto registrada.</p>}
                     </div>
-                    <div className="corners border border-neutral-200 bg-white p-5">
+                    <div className="corners flex flex-col border border-neutral-200 bg-white p-5">
                         <p className="eyebrow mb-3">Firma del receptor</p>
                         {signatureUrl
                             ? (
                                 <div>
-                                    <a href={signatureUrl} target="_blank" rel="noreferrer">
-                                        <img src={signatureUrl} alt="Firma" className="h-24 w-auto rounded-xl border border-neutral-100 bg-white object-contain transition-transform hover:scale-[1.02]" />
+                                    <a href={signatureUrl} target="_blank" rel="noreferrer" className="flex h-36 w-36 items-center justify-center overflow-hidden rounded-xl border border-neutral-100 bg-white">
+                                        <img src={signatureUrl} alt="Firma" className="max-h-full max-w-full object-contain p-2 transition-transform hover:scale-105" />
                                     </a>
-                                    <p className="mt-1.5 flex gap-3 text-xs">
+                                    <p className="mt-1.5 flex h-4 gap-3 text-xs">
                                         <a href={signatureUrl} target="_blank" rel="noreferrer" className="font-semibold text-ruo-600 hover:underline">Ampliar</a>
                                         <a href={signatureUrl} download={`firma-${dest.id}.png`} className="font-semibold text-ruo-600 hover:underline">Descargar</a>
                                     </p>
