@@ -84,7 +84,7 @@ export function PushSubscribe({ vapidKey, hint }: { vapidKey: string | undefined
 
     return (
         <button type="button" onClick={enable} className="border border-ruo-200 bg-ruo-50 px-3 py-2 text-xs text-ruo-700">
-            🔔 {hint}
+            {hint}
         </button>
     );
 }

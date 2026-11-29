@@ -55,7 +55,7 @@ export function SyncManager() {
         <div className="mb-4 border border-ruo-300 bg-ruo-100 px-3 py-2 text-xs text-ruo-800">
             {syncing
                 ? "⟳ Sincronizando entregas guardadas…"
-                : `⏳ ${pending} entrega${pending > 1 ? "s" : ""} guardada${pending > 1 ? "s" : ""} en el teléfono — se enviará${pending > 1 ? "n" : ""} sola${pending > 1 ? "s" : ""} al recuperar señal.`}
+                : `${pending} entrega${pending > 1 ? "s" : ""} guardada${pending > 1 ? "s" : ""} en el teléfono — se enviará${pending > 1 ? "n" : ""} sola${pending > 1 ? "s" : ""} al recuperar señal.`}
         </div>
     );
 }

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { connection } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -87,9 +88,9 @@ export default async function ResumenPage({ searchParams }: { searchParams: Prom
                         </div>
                         <div className="flex flex-wrap gap-2">
                             {dests.sort((a, b) => (a.position ?? 0) - (b.position ?? 0)).map((d) => (
-                                <span key={d.id} className={`tag ${d.status === DestinationStatus.Completed ? "tag-done" : d.status === DestinationStatus.Failed ? "tag-alert" : "tag-outline"}`}>
+                                <Link key={d.id} href={`/admin/entregas/${d.id}`} title="Ver evidencia" className={`tag transition-shadow hover:shadow-md ${d.status === DestinationStatus.Completed ? "tag-done" : d.status === DestinationStatus.Failed ? "tag-alert" : "tag-outline"}`}>
                                     {d.position} · {d.reference}
-                                </span>
+                                </Link>
                             ))}
                         </div>
                     </div>

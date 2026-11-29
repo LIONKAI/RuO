@@ -75,7 +75,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
                                     </div>
                                 )}
                                 {day?.lastLatitude != null && (
-                                    <p className="text-xs text-neutral-500">📍 Última posición: {day.lastPositionAt ? formatTime(day.lastPositionAt) : "—"}</p>
+                                    <p className="text-xs text-neutral-500">Última posición: {day.lastPositionAt ? formatTime(day.lastPositionAt) : "—"}</p>
                                 )}
                                 {day && dests.some((d) => d.status === DestinationStatus.Pending) && (
                                     <form action={optimizeRoute} className="mt-3">

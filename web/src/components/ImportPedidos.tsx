@@ -148,7 +148,7 @@ export function ImportPedidos({ action, date }: { action: (formData: FormData) =
     if (!abierto) {
         return (
             <button type="button" onClick={() => setAbierto(true)} className="btn btn-secondary py-1.5">
-                ⬆ Importar Excel/CSV
+                Importar Excel/CSV
             </button>
         );
     }

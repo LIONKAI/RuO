@@ -168,11 +168,11 @@ export function PodForm({ destinationId, workdayId, amountToCollect = null, refe
         <div className="flex flex-col gap-2">
             {localPending ? (
                 <p className="border border-ruo-200 bg-ruo-50 px-3 py-2 text-xs text-ruo-700">
-                    ⏳ Guardada en el teléfono — se enviará sola cuando vuelva la señal.
+                    Guardada en el teléfono — se enviará sola cuando vuelva la señal.
                 </p>
             ) : (
                 <div className="flex gap-2">
-                    <button type="button" onClick={() => locate("complete")} className="btn btn-success flex-1 px-4 py-3 text-sm">✓ Entregar</button>
+                    <button type="button" onClick={() => locate("complete")} className="btn btn-success flex-1 px-4 py-3 text-sm">Entregar</button>
                     <button type="button" onClick={() => locate("fail")} className="btn btn-alert flex-1 px-4 py-3 text-sm">✕ Falló</button>
                 </div>
             )}
@@ -225,7 +225,7 @@ export function PodForm({ destinationId, workdayId, amountToCollect = null, refe
                         <label className="label">Nota <span className="text-neutral-400 normal-case">(opcional)</span></label>
                         <input name="pod_note" maxLength={500} className="input" placeholder="Dejado en portería…" />
                     </div>
-                    <p className="text-[11px] text-neutral-500">{coords ? `📍 GPS ${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}` : "📍 Obteniendo GPS…"}</p>
+                    <p className="text-[11px] text-neutral-500">{coords ? `GPS ${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}` : "Obteniendo GPS…"}</p>
                     <SubmitButton className="btn btn-success py-2">Confirmar entrega</SubmitButton>
                 </form>
             )}
