@@ -45,7 +45,7 @@ export default async function RegistroPage({ searchParams }: { searchParams: Pro
                     <p className="mb-6 text-sm text-neutral-500">Crea tu cuenta de administrador y empieza a repartir hoy.</p>
 
                     {error && (
-                        <p className="mb-4 border border-alert bg-alert-50 px-3 py-2 text-sm text-alert">{error}</p>
+                        <p className="mb-4 rounded-xl border border-alert bg-alert-50 px-3 py-2 text-sm text-alert">{error}</p>
                     )}
 
                     <form action={signup} className="flex flex-col gap-4">

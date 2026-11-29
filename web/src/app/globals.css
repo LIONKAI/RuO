@@ -1,72 +1,74 @@
 @import "tailwindcss";
 
 @theme {
-    --font-sans: 'Barlow', ui-sans-serif, system-ui, sans-serif;
-    --font-display: 'Barlow Condensed', 'Barlow', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
-    --color-ruo-50: #f2f6fa;
-    --color-ruo-100: #e6eef6;
-    --color-ruo-200: #c9d9e9;
-    --color-ruo-300: #9fbad5;
-    --color-ruo-400: #7298bd;
-    --color-ruo-500: #4d7aa6;
-    --color-ruo-600: #2f6496;
-    --color-ruo-700: #284f78;
-    --color-ruo-800: #233f61;
-    --color-ruo-900: #1e3a5f;
-    --color-ruo-950: #142740;
+    /* Teal fresco — la escala mantiene los nombres ruo-* para que todo el
+       sistema existente adopte la nueva identidad sin tocar las páginas. */
+    --color-ruo-50: #f0fdfa;
+    --color-ruo-100: #ccfbf1;
+    --color-ruo-200: #99f6e4;
+    --color-ruo-300: #5eead4;
+    --color-ruo-400: #2dd4bf;
+    --color-ruo-500: #14b8a6;
+    --color-ruo-600: #0d9488;
+    --color-ruo-700: #0f766e;
+    --color-ruo-800: #115e59;
+    --color-ruo-900: #134e4a;
+    --color-ruo-950: #042f2e;
 
-    --color-done: #27ae60;
-    --color-done-50: #eaf7ef;
-    --color-alert: #e67e22;
-    --color-alert-50: #fdf2e8;
+    --color-done: #059669;
+    --color-done-50: #ecfdf5;
+    --color-alert: #e11d48;
+    --color-alert-50: #fff1f2;
 }
 
 @layer base {
     body {
-        @apply bg-white font-sans text-neutral-900 antialiased;
+        @apply bg-slate-50 font-sans text-slate-800 antialiased;
     }
 }
 
 @layer components {
     .btn {
-        @apply inline-flex items-center justify-center gap-2 border px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ruo-400 disabled:cursor-not-allowed disabled:opacity-50;
+        @apply inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-ruo-400 disabled:cursor-not-allowed disabled:opacity-50;
     }
 
     .btn-primary {
-        @apply border-ruo-600 bg-ruo-600 text-white hover:border-ruo-700 hover:bg-ruo-700;
+        @apply border-ruo-600 bg-ruo-600 text-white shadow-sm shadow-ruo-600/20 hover:border-ruo-700 hover:bg-ruo-700 active:scale-[0.98];
     }
 
     .btn-secondary {
-        @apply border-ruo-600 bg-white text-ruo-700 hover:bg-ruo-50;
+        @apply border-ruo-200 bg-white text-ruo-700 shadow-sm hover:border-ruo-300 hover:bg-ruo-50;
     }
 
     .btn-success {
-        @apply border-done bg-done text-white hover:brightness-95;
+        @apply border-done bg-done text-white shadow-sm shadow-done/20 hover:brightness-95 active:scale-[0.98];
     }
 
     .btn-alert {
-        @apply border-alert bg-alert text-white hover:brightness-95;
+        @apply border-alert bg-alert text-white shadow-sm shadow-alert/20 hover:brightness-95 active:scale-[0.98];
     }
 
     .btn-ghost {
-        @apply border-transparent bg-transparent text-neutral-500 hover:text-ruo-700;
+        @apply border-transparent bg-transparent text-slate-500 hover:text-ruo-700;
     }
 
     .input {
-        @apply block w-full border border-neutral-300 bg-white px-3 py-2.5 text-base text-neutral-900 placeholder:text-neutral-400 focus:border-ruo-600 focus:ring-2 focus:ring-ruo-200 focus:outline-none;
+        @apply block w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-base text-slate-900 shadow-sm transition-colors placeholder:text-slate-400 focus:border-ruo-500 focus:ring-2 focus:ring-ruo-100 focus:outline-none;
     }
 
     .label {
-        @apply mb-1.5 block text-[11px] font-semibold tracking-[0.07em] text-neutral-600 uppercase;
+        @apply mb-1.5 block text-xs font-semibold text-slate-600;
     }
 
     .eyebrow {
-        @apply font-display text-[10px] tracking-[0.1em] text-neutral-500 uppercase;
+        @apply font-display text-[11px] font-semibold tracking-wide text-slate-500;
     }
 
     .tag {
-        @apply inline-flex items-center gap-1 border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap;
+        @apply inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap;
     }
 
     .tag-accent {
@@ -74,41 +76,30 @@
     }
 
     .tag-done {
-        @apply border-done bg-done-50 text-done;
+        @apply border-done/30 bg-done-50 text-done;
     }
 
     .tag-alert {
-        @apply border-alert bg-alert-50 text-alert;
+        @apply border-alert/30 bg-alert-50 text-alert;
     }
 
     .tag-outline {
-        @apply border-neutral-300 bg-white text-neutral-500;
+        @apply border-slate-200 bg-white text-slate-500;
     }
 
+    /* El motivo de esquinas industriales se convierte en la tarjeta suave del
+       nuevo sistema: misma clase, nueva implementación — así todas las vistas
+       adoptan el look fresco sin reescribirlas. */
     .corners {
-        @apply relative;
-        --corner-color: var(--color-neutral-400);
-        --corner-size: 8px;
-        background-image:
-            linear-gradient(var(--corner-color), var(--corner-color)), linear-gradient(var(--corner-color), var(--corner-color)),
-            linear-gradient(var(--corner-color), var(--corner-color)), linear-gradient(var(--corner-color), var(--corner-color)),
-            linear-gradient(var(--corner-color), var(--corner-color)), linear-gradient(var(--corner-color), var(--corner-color)),
-            linear-gradient(var(--corner-color), var(--corner-color)), linear-gradient(var(--corner-color), var(--corner-color));
-        background-repeat: no-repeat;
-        background-size:
-            var(--corner-size) 1px, 1px var(--corner-size), var(--corner-size) 1px, 1px var(--corner-size),
-            var(--corner-size) 1px, 1px var(--corner-size), var(--corner-size) 1px, 1px var(--corner-size);
-        background-position:
-            top left, top left, top right, top right,
-            bottom left, bottom left, bottom right, bottom right;
+        @apply rounded-2xl shadow-sm shadow-slate-200/60;
     }
 
     .corners-accent {
-        --corner-color: var(--color-ruo-600);
+        @apply ring-1 ring-ruo-100;
     }
 
     .map-box {
-        @apply relative z-0 w-full bg-ruo-50;
+        @apply relative z-0 w-full overflow-hidden rounded-2xl bg-ruo-50 shadow-sm;
     }
 
     /* Altura de mapa responsiva: --map-h-m en móvil, --map-h en desktop. */
@@ -123,7 +114,7 @@
     }
 
     .stop-marker {
-        @apply flex items-center justify-center border-2 border-white font-display text-xs font-bold text-white shadow;
+        @apply flex items-center justify-center rounded-full border-2 border-white font-display text-xs font-bold text-white shadow;
         width: 26px;
         height: 26px;
     }

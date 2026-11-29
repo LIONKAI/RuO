@@ -43,7 +43,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
             <p className="eyebrow mb-1 text-ruo-600">Empresa</p>
             <h1 className="mb-6 font-display text-3xl font-extrabold uppercase">Configuración</h1>
 
-            {sp.ok && <p className="mb-4 border border-done bg-done-50 px-3 py-2 text-sm text-done">{sp.ok}</p>}
+            {sp.ok && <p className="mb-4 rounded-xl border border-done bg-done-50 px-3 py-2 text-sm text-done">{sp.ok}</p>}
 
             <div className="flex max-w-2xl flex-col gap-4">
                 <div className="corners border border-neutral-200 bg-white p-5">

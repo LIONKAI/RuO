@@ -52,8 +52,8 @@ export default async function DriverPage({ searchParams }: { searchParams: Promi
                 </div>
             </div>
 
-            {sp.ok && <p className="mb-4 border border-done bg-done-50 px-3 py-2 text-sm text-done">{sp.ok}</p>}
-            {sp.error && <p className="mb-4 border border-alert bg-alert-50 px-3 py-2 text-sm text-alert">{sp.error}</p>}
+            {sp.ok && <p className="mb-4 rounded-xl border border-done bg-done-50 px-3 py-2 text-sm text-done">{sp.ok}</p>}
+            {sp.error && <p className="mb-4 rounded-xl border border-alert bg-alert-50 px-3 py-2 text-sm text-alert">{sp.error}</p>}
 
             {!vehicle && <div className="corners border border-neutral-200 bg-white p-6 text-sm text-neutral-500">Tu cuenta no tiene vehículo asignado. Pide al administrador que te asigne uno.</div>}
 

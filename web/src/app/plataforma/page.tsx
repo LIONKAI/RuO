@@ -68,7 +68,7 @@ export default async function PlataformaPage({ searchParams }: { searchParams: P
             <p className="eyebrow mb-1 text-ruo-600">Plataforma</p>
             <h1 className="mb-6 font-display text-3xl font-extrabold uppercase">Panel de control</h1>
 
-            {sp.ok && <p className="mb-4 border border-done bg-done-50 px-3 py-2 text-sm text-done">{sp.ok}</p>}
+            {sp.ok && <p className="mb-4 rounded-xl border border-done bg-done-50 px-3 py-2 text-sm text-done">{sp.ok}</p>}
 
             <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <Kpi label="Empresas activas" value={`${kpis.activas}/${kpis.total}`} />

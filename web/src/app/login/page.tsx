@@ -40,14 +40,14 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                     <h1 className="mb-6 font-display text-3xl font-extrabold uppercase">Ingresar a RuO</h1>
 
                     {error && (
-                        <p className="mb-4 border border-alert bg-alert-50 px-3 py-2 text-sm text-alert">
+                        <p className="mb-4 rounded-xl border border-alert bg-alert-50 px-3 py-2 text-sm text-alert">
                             {error === "sin-empresa"
                                 ? "Tu cuenta no está vinculada a una empresa. Contacta a soporte."
                                 : "Credenciales incorrectas. Verifica tu correo y contraseña."}
                         </p>
                     )}
                     {ok === "cuenta-creada" && (
-                        <p className="mb-4 border border-done bg-done-50 px-3 py-2 text-sm text-done">
+                        <p className="mb-4 rounded-xl border border-done bg-done-50 px-3 py-2 text-sm text-done">
                             Cuenta creada. Ingresa con tu correo y contraseña.
                         </p>
                     )}

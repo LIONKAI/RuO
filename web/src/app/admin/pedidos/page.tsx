@@ -44,8 +44,8 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
                 </div>
             </div>
 
-            {sp.ok && <p className="mb-4 border border-done bg-done-50 px-3 py-2 text-sm text-done">{sp.ok}</p>}
-            {sp.error && <p className="mb-4 border border-alert bg-alert-50 px-3 py-2 text-sm text-alert">{sp.error}</p>}
+            {sp.ok && <p className="mb-4 rounded-xl border border-done bg-done-50 px-3 py-2 text-sm text-done">{sp.ok}</p>}
+            {sp.error && <p className="mb-4 rounded-xl border border-alert bg-alert-50 px-3 py-2 text-sm text-alert">{sp.error}</p>}
 
             <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
                 <div className="flex flex-col gap-4">

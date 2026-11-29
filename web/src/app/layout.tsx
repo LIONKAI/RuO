@@ -1,16 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow, Barlow_Condensed } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { SwRegistrar } from "@/components/SwRegistrar";
 import "./globals.css";
 
-const barlow = Barlow({
-    variable: "--font-barlow",
+const inter = Inter({
+    variable: "--font-inter",
     subsets: ["latin"],
     weight: ["400", "500", "600", "700"],
 });
 
-const barlowCondensed = Barlow_Condensed({
-    variable: "--font-barlow-condensed",
+const jakarta = Plus_Jakarta_Sans({
+    variable: "--font-jakarta",
     subsets: ["latin"],
     weight: ["600", "700", "800"],
 });
@@ -18,7 +18,7 @@ const barlowCondensed = Barlow_Condensed({
 export const viewport: Viewport = {
     width: "device-width",
     initialScale: 1,
-    themeColor: "#1e3a5f",
+    themeColor: "#0d9488",
 };
 
 export const metadata: Metadata = {
@@ -41,7 +41,7 @@ export default function RootLayout({
     children: React.ReactNode;
 }>) {
     return (
-        <html lang="es" className={`${barlow.variable} ${barlowCondensed.variable} h-full antialiased`}>
+        <html lang="es" className={`${inter.variable} ${jakarta.variable} h-full antialiased`}>
             <body className="min-h-full bg-white font-sans text-neutral-900">
                 <SwRegistrar />
                 {children}

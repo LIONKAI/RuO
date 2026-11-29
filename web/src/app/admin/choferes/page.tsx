@@ -57,8 +57,8 @@ export default async function ChoferesPage({ searchParams }: { searchParams: Pro
             <p className="eyebrow mb-1 text-ruo-600">Equipo</p>
             <h1 className="mb-6 font-display text-3xl font-extrabold uppercase">Choferes</h1>
 
-            {sp.ok && <p className="mb-4 border border-done bg-done-50 px-3 py-2 text-sm text-done">{sp.ok}</p>}
-            {sp.error && <p className="mb-4 border border-alert bg-alert-50 px-3 py-2 text-sm text-alert">{sp.error}</p>}
+            {sp.ok && <p className="mb-4 rounded-xl border border-done bg-done-50 px-3 py-2 text-sm text-done">{sp.ok}</p>}
+            {sp.error && <p className="mb-4 rounded-xl border border-alert bg-alert-50 px-3 py-2 text-sm text-alert">{sp.error}</p>}
 
             <div className="grid gap-4 lg:grid-cols-[2fr_3fr]">
                 <div className="corners corners-accent border border-neutral-200 bg-white p-5">

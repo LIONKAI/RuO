@@ -31,7 +31,7 @@ export default async function VehiculosPage({ searchParams }: { searchParams: Pr
         <AppShell user={user} section="admin">
             <p className="eyebrow mb-1 text-ruo-600">Gestión</p>
             <h1 className="mb-6 font-display text-3xl font-extrabold uppercase">Vehículos</h1>
-            {sp.error && <p className="mb-4 border border-alert bg-alert-50 px-3 py-2 text-sm text-alert">{sp.error}</p>}
+            {sp.error && <p className="mb-4 rounded-xl border border-alert bg-alert-50 px-3 py-2 text-sm text-alert">{sp.error}</p>}
 
             <div className="grid gap-4 lg:grid-cols-[2fr_3fr]">
                 <div className="corners corners-accent border border-neutral-200 bg-white p-5">

@@ -1,8 +1,8 @@
 // RuO service worker: estáticos cache-first, navegación network-first, push.
 // Sin caching agresivo de HTML: la app es dinámica y multi-empresa.
-const STATIC_CACHE = "ruo-static-v1";
-const TILE_CACHE = "ruo-tiles-v1";
-const PAGE_CACHE = "ruo-pages-v1";
+const STATIC_CACHE = "ruo-static-v2";
+const TILE_CACHE = "ruo-tiles-v2";
+const PAGE_CACHE = "ruo-pages-v2";
 
 self.addEventListener("install", (event) => {
     event.waitUntil(
