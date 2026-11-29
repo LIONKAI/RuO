@@ -10,6 +10,11 @@ create table if not exists public.companies (
     slug text not null unique,
     active boolean not null default true,
     api_key text not null unique default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
+    plan text not null default 'piloto',
+    max_vehicles integer not null default 5,
+    monthly_price numeric(8, 2) not null default 300,
+    notes text,
+    notify_webhook_url text,
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now()
 );
@@ -34,6 +39,7 @@ create table if not exists public.vehicles (
     name text not null,
     plate text not null unique,
     fuel_liters_per_km numeric(6, 3) not null default 0.10,
+    capacity_units integer,
     depot_address text,
     depot_latitude double precision,
     depot_longitude double precision,
@@ -64,6 +70,29 @@ create table if not exists public.workdays (
 
 create index if not exists workdays_company_date_idx on public.workdays (company_id, date);
 
+-- Clientes frecuentes con recurrencia semanal (días de reparto).
+-- weekdays: arreglo de enteros 0-6 (0 = domingo); vacío = sin recurrencia.
+create table if not exists public.customers (
+    id bigint generated always as identity primary key,
+    company_id uuid not null references public.companies (id) on delete cascade,
+    name text not null,
+    phone text,
+    address text not null,
+    latitude double precision not null,
+    longitude double precision not null,
+    demand_units integer not null default 1,
+    amount_to_collect numeric(10, 2),
+    window_start text,
+    window_end text,
+    weekdays smallint[] not null default '{}',
+    active boolean not null default true,
+    notes text,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now()
+);
+
+create index if not exists customers_company_idx on public.customers (company_id);
+
 create table if not exists public.destinations (
     id bigint generated always as identity primary key,
     company_id uuid not null references public.companies (id) on delete cascade,
@@ -85,6 +114,14 @@ create table if not exists public.destinations (
     failed_at timestamptz,
     service_date date not null default current_date,
     public_token uuid not null default gen_random_uuid() unique,
+    demand_units integer not null default 1,
+    window_start text,
+    window_end text,
+    amount_to_collect numeric(10, 2),
+    collection_status text,
+    payment_method text,
+    customer_id bigint references public.customers (id) on delete set null,
+    notes text,
     recipient_name text,
     pod_note text,
     pod_photo_path text,
@@ -98,6 +135,17 @@ create table if not exists public.destinations (
 create index if not exists destinations_workday_position_idx on public.destinations (workday_id, position);
 create index if not exists destinations_service_date_idx on public.destinations (service_date, workday_id);
 create index if not exists destinations_company_idx on public.destinations (company_id, service_date);
+create index if not exists destinations_customer_idx on public.destinations (customer_id);
+
+-- Suscripciones push (avisos al chofer/admin vía Web Push).
+create table if not exists public.push_subscriptions (
+    id bigint generated always as identity primary key,
+    profile_id uuid not null references public.profiles (id) on delete cascade,
+    endpoint text not null unique,
+    p256dh text not null,
+    auth text not null,
+    created_at timestamptz not null default now()
+);
 
 -- Los perfiles los crea la aplicación (server actions con service role):
 -- el registro de empresa y el alta de choferes pasan por /registro y
@@ -127,6 +175,8 @@ alter table public.profiles enable row level security;
 alter table public.vehicles enable row level security;
 alter table public.workdays enable row level security;
 alter table public.destinations enable row level security;
+alter table public.customers enable row level security;
+alter table public.push_subscriptions enable row level security;
 
 drop policy if exists "profiles_select_own" on public.profiles;
 create policy "profiles_select_own" on public.profiles

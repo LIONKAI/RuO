@@ -7,7 +7,8 @@ import { db } from '@/db';
 import { companies, destinations, profiles, vehicles, workdays } from '@/db/schema';
 import { geocode } from '@/lib/services/geocoder';
 import { RoutingServiceError } from '@/lib/services/osrm';
-import { distributeFleet, optimizeWorkday, todayIso } from '@/lib/queries';
+import { distributeFleet, moveStopToVehicle, optimizeWorkday, todayIso } from '@/lib/queries';
+import { customerIdForPhone, customerMatcherFor } from '@/lib/customers';
 import { requireAdmin } from '@/lib/auth';
 import { pushToProfile } from '@/lib/push';
 import { notifyCompany, payloadFor } from '@/lib/notify';
@@ -61,17 +62,16 @@ export async function createDestination(formData: FormData) {
         if (!coords) {
             target = withMessage(back, 'error', `No se encontró «${address}» en el mapa. Sé más específico o pega coordenadas.`);
         } else {
-            const amount = Number(formData.get('amount'));
-            const amountToCollect = Number.isFinite(amount) && amount > 0 ? String(Math.min(amount, 999999)) : null;
-            const demandRaw = Number(formData.get('demand_units'));
-            const demandUnits = Number.isFinite(demandRaw) && demandRaw >= 1 ? Math.min(Math.round(demandRaw), 1000) : 1;
-            const hhmm = (v: FormDataEntryValue | null) => {
-                const str = String(v ?? '').trim();
-                return /^([01]\d|2[0-3]):[0-5]\d$/.test(str) ? str : null;
-            };
-            const windowStart = hhmm(formData.get('window_start'));
-            const windowEnd = hhmm(formData.get('window_end'));
-            await db.insert(destinations).values({ companyId, address, reference, phone, amountToCollect, demandUnits, windowStart, windowEnd, ...coords, serviceDate: date });
+            await db.insert(destinations).values({
+                companyId,
+                address,
+                reference,
+                phone,
+                customerId: await customerIdForPhone(companyId, phone),
+                ...orderDetails(formData),
+                ...coords,
+                serviceDate: date,
+            });
             revalidatePath('/admin/pedidos');
         }
     } catch (error) {
@@ -89,7 +89,7 @@ export async function importDestinations(formData: FormData) {
     const date = dateFrom(formData);
     const back = `/admin/pedidos?fecha=${date}`;
 
-    let rows: { address: string; reference: string; phone: string | null; latitude: number; longitude: number; amount?: number | null }[] = [];
+    let rows: { address: string; reference: string; phone: string | null; latitude: number; longitude: number; amount?: number | null; notes?: string | null }[] = [];
     try {
         const parsed = JSON.parse(String(formData.get('rows') ?? '[]'));
         if (Array.isArray(parsed)) rows = parsed.slice(0, 200);
@@ -107,19 +107,25 @@ export async function importDestinations(formData: FormData) {
 
     let target: string;
     try {
+        const matchCustomer = await customerMatcherFor(companyId);
         // Inserción por lotes de 50 para no armar queries gigantes.
         for (let i = 0; i < valid.length; i += 50) {
             await db.insert(destinations).values(
-                valid.slice(i, i + 50).map((r) => ({
-                    companyId,
-                    address: r.address.trim().slice(0, 300),
-                    reference: r.reference.trim().slice(0, 120),
-                    phone: typeof r.phone === 'string' && r.phone.trim() ? r.phone.trim().slice(0, 30) : null,
-                    latitude: r.latitude,
-                    longitude: r.longitude,
-                    amountToCollect: typeof r.amount === 'number' && r.amount > 0 ? String(Math.min(r.amount, 999999)) : null,
-                    serviceDate: date,
-                })),
+                valid.slice(i, i + 50).map((r) => {
+                    const phone = typeof r.phone === 'string' && r.phone.trim() ? r.phone.trim().slice(0, 30) : null;
+                    return {
+                        companyId,
+                        address: r.address.trim().slice(0, 300),
+                        reference: r.reference.trim().slice(0, 120),
+                        phone,
+                        customerId: matchCustomer(phone),
+                        latitude: r.latitude,
+                        longitude: r.longitude,
+                        amountToCollect: typeof r.amount === 'number' && r.amount > 0 ? String(Math.min(r.amount, 999999)) : null,
+                        notes: typeof r.notes === 'string' && r.notes.trim() ? r.notes.trim().slice(0, 300) : null,
+                        serviceDate: date,
+                    };
+                }),
             );
         }
         revalidatePath('/admin/pedidos');
@@ -129,6 +135,70 @@ export async function importDestinations(formData: FormData) {
     } catch (error) {
         console.error('[importDestinations]', error);
         target = withMessage(back, 'error', 'Error al guardar la importación.');
+    }
+
+    redirect(target);
+}
+
+/** Monto, demanda, ventana y notas leídos del formulario de pedido (compartido entre crear y editar). */
+const orderDetails = (formData: FormData) => {
+    const amount = Number(formData.get('amount'));
+    const amountToCollect = Number.isFinite(amount) && amount > 0 ? String(Math.min(amount, 999999)) : null;
+    const demandRaw = Number(formData.get('demand_units'));
+    const demandUnits = Number.isFinite(demandRaw) && demandRaw >= 1 ? Math.min(Math.round(demandRaw), 1000) : 1;
+    const hhmm = (v: FormDataEntryValue | null) => {
+        const str = String(v ?? '').trim();
+        return /^([01]\d|2[0-3]):[0-5]\d$/.test(str) ? str : null;
+    };
+    return {
+        amountToCollect,
+        demandUnits,
+        windowStart: hhmm(formData.get('window_start')),
+        windowEnd: hhmm(formData.get('window_end')),
+        notes: text(formData, 'notes', 300) || null,
+    };
+};
+
+/** Edita un pedido que sigue en el pool. Los ya asignados a una ruta no se tocan. */
+export async function updateDestination(formData: FormData) {
+    const { companyId } = await requireAdmin();
+    const date = dateFrom(formData);
+    const back = `/admin/pedidos?fecha=${date}`;
+    const id = formId(formData, 'id');
+    if (!id) redirect(back);
+
+    const [existing] = await db.select().from(destinations).where(and(eq(destinations.id, id), eq(destinations.companyId, companyId)));
+    if (!existing) redirect(withMessage(back, 'error', 'Pedido no encontrado.'));
+    if (existing.workdayId !== null) redirect(withMessage(back, 'error', 'Ese pedido ya está en una ruta; edítalo reasignándolo primero.'));
+
+    const address = text(formData, 'address', 300);
+    const reference = text(formData, 'reference', 120);
+    const phone = text(formData, 'phone', 30) || null;
+    if (!address || !reference) redirect(withMessage(`/admin/pedidos/${id}`, 'error', 'Dirección y referencia son obligatorias.'));
+
+    let target = `/admin/pedidos/${id}`;
+    try {
+        let coords = manualCoordinates(formData);
+        if (!coords && address !== existing.address) {
+            coords = await geocode(address);
+            if (!coords) throw new RoutingServiceError(`No se encontró «${address}» en el mapa. Sé más específico o marca el punto en el mapa.`);
+        }
+
+        await db.update(destinations).set({
+            address,
+            reference,
+            phone,
+            customerId: await customerIdForPhone(companyId, phone),
+            ...(coords ?? {}),
+            ...orderDetails(formData),
+            updatedAt: new Date(),
+        }).where(and(eq(destinations.id, id), eq(destinations.companyId, companyId)));
+
+        revalidatePath('/admin/pedidos');
+        target = withMessage(back, 'ok', `Pedido «${reference}» actualizado.`);
+    } catch (error) {
+        console.error('[updateDestination]', error);
+        target = withMessage(`/admin/pedidos/${id}`, 'error', messageOf(error, 'No se pudo guardar el pedido.'));
     }
 
     redirect(target);
@@ -227,6 +297,58 @@ export async function distribute(formData: FormData) {
     redirect(target);
 }
 
+/**
+ * Reasignación rápida: mueve una parada pendiente a la ruta de otro vehículo
+ * (o asigna directo desde el pool). Pensada para horas pico: dos clics y la
+ * ruta del chofer destino se recalcula sola.
+ */
+export async function assignDestination(formData: FormData) {
+    const { companyId } = await requireAdmin();
+    const date = dateFrom(formData);
+    const origin = text(formData, 'origin', 10);
+    const back = origin === 'flota' ? `/admin?fecha=${date}` : `/admin/pedidos?fecha=${date}`;
+
+    const id = formId(formData, 'id');
+    const vehicleId = formId(formData, 'vehicle_id');
+    if (!id || !vehicleId) redirect(back);
+
+    let target: string;
+    try {
+        // Si venía del pool, el cliente aún no tiene aviso de "en camino": se envía aquí.
+        const [before] = await db.select({ workdayId: destinations.workdayId }).from(destinations).where(eq(destinations.id, id));
+        const veniaDelPool = before?.workdayId == null;
+
+        await moveStopToVehicle(id, vehicleId, companyId);
+
+        try {
+            const [driverRow] = await db.select({ driverId: vehicles.driverId }).from(vehicles).where(eq(vehicles.id, vehicleId));
+            if (driverRow?.driverId) {
+                await pushToProfile(driverRow.driverId, {
+                    title: 'Nueva parada en tu ruta',
+                    body: 'Te asignaron una entrega en plena jornada. Revisa tu ruta actualizada.',
+                    url: '/chofer',
+                    tag: `ruo-reasignado-${id}`,
+                });
+            }
+            if (veniaDelPool) {
+                const [dest] = await db.select().from(destinations).where(eq(destinations.id, id));
+                if (dest?.phone) await notifyCompany(companyId, [payloadFor('en_camino', '', dest)]);
+            }
+        } catch (error) {
+            console.error('[assignDestination/push]', error);
+        }
+
+        revalidatePath('/admin');
+        revalidatePath('/admin/pedidos');
+        target = withMessage(back, 'ok', 'Pedido reasignado y ruta recalculada.');
+    } catch (error) {
+        console.error('[assignDestination]', error);
+        target = withMessage(back, 'error', messageOf(error, 'No se pudo reasignar el pedido.'));
+    }
+
+    redirect(target);
+}
+
 export async function optimizeRoute(formData: FormData) {
     const { companyId } = await requireAdmin();
     const date = dateFrom(formData);
@@ -249,16 +371,53 @@ export async function optimizeRoute(formData: FormData) {
     redirect(target);
 }
 
-export async function createVehicle(formData: FormData) {
-    const { companyId } = await requireAdmin();
-    const back = '/admin/vehiculos';
-
+/** Datos de vehículo leídos del formulario (compartido entre crear y editar). */
+async function vehicleInput(formData: FormData, companyId: string) {
     const name = text(formData, 'name', 80);
     const plate = text(formData, 'plate', 20).toUpperCase();
     const fuel = Number(formData.get('fuel_liters_per_km'));
     const depotAddress = text(formData, 'depot_address', 300) || null;
+    if (!name || !plate) throw new RoutingServiceError('Nombre y placa son obligatorios.');
 
-    if (!name || !plate) redirect(withMessage(back, 'error', 'Nombre y placa son obligatorios.'));
+    const capacityRaw = Number(formData.get('capacity_units'));
+    const capacityUnits = Number.isFinite(capacityRaw) && capacityRaw > 0 ? Math.min(Math.round(capacityRaw), 10000) : null;
+
+    let driverId: string | null = null;
+    const driverIdRaw = text(formData, 'driver_id', 40) || null;
+    if (driverIdRaw) {
+        const [driver] = await db.select().from(profiles).where(eq(profiles.id, driverIdRaw)).limit(1);
+        if (!driver || driver.companyId !== companyId) throw new RoutingServiceError('El chofer seleccionado no existe.');
+        if (driver.role !== UserRole.Driver) throw new RoutingServiceError('Ese usuario no tiene rol de chofer.');
+        driverId = driver.id;
+    }
+
+    return {
+        name,
+        plate,
+        capacityUnits,
+        fuelLitersPerKm: String(Number.isFinite(fuel) && fuel > 0 && fuel < 10 ? fuel : 0.1),
+        driverId,
+        depotAddress,
+    };
+}
+
+/**
+ * Resuelve las coordenadas del depósito: las marcadas en el mapa o, si el
+ * marcador está vacío, geocodificando la dirección. En edición los inputs
+ * ya vienen pre-cargados con el punto guardado, así que se conservan solos.
+ */
+async function resolveDepot(formData: FormData, depotAddress: string | null) {
+    const manual = manualCoordinates(formData);
+    if (manual) return manual;
+    if (!depotAddress) return null;
+    const depot = await geocode(depotAddress);
+    if (!depot) throw new RoutingServiceError(`No se encontró el depósito «${depotAddress}». Márcalo tocando el mapa.`);
+    return depot;
+}
+
+export async function createVehicle(formData: FormData) {
+    const { companyId } = await requireAdmin();
+    const back = '/admin/vehiculos';
 
     let target = back;
     try {
@@ -268,32 +427,12 @@ export async function createVehicle(formData: FormData) {
             throw new RoutingServiceError(`Tu plan ${company.plan} permite hasta ${company.maxVehicles} vehículos. Escríbenos para ampliarlo.`);
         }
 
-        let depot: { latitude: number; longitude: number } | null = manualCoordinates(formData);
-        if (!depot && depotAddress) {
-            depot = await geocode(depotAddress);
-            if (!depot) throw new RoutingServiceError(`No se encontró el depósito «${depotAddress}». Márcalo tocando el mapa.`);
-        }
-
-        const capacityRaw = Number(formData.get('capacity_units'));
-        const capacityUnits = Number.isFinite(capacityRaw) && capacityRaw > 0 ? Math.min(Math.round(capacityRaw), 10000) : null;
-
-        let driverId: string | null = null;
-        const driverIdRaw = text(formData, 'driver_id', 40) || null;
-        if (driverIdRaw) {
-            const [driver] = await db.select().from(profiles).where(eq(profiles.id, driverIdRaw)).limit(1);
-            if (!driver || driver.companyId !== companyId) throw new RoutingServiceError('El chofer seleccionado no existe.');
-            if (driver.role !== UserRole.Driver) throw new RoutingServiceError('Ese usuario no tiene rol de chofer.');
-            driverId = driver.id;
-        }
+        const input = await vehicleInput(formData, companyId);
+        const depot = await resolveDepot(formData, input.depotAddress);
 
         await db.insert(vehicles).values({
             companyId,
-            name,
-            capacityUnits,
-            plate,
-            fuelLitersPerKm: String(Number.isFinite(fuel) && fuel > 0 && fuel < 10 ? fuel : 0.1),
-            driverId,
-            depotAddress,
+            ...input,
             depotLatitude: depot?.latitude ?? null,
             depotLongitude: depot?.longitude ?? null,
         });
@@ -306,6 +445,41 @@ export async function createVehicle(formData: FormData) {
             ? 'Ya existe un vehículo con esa placa o ese chofer ya tiene vehículo asignado.'
             : messageOf(error, 'No se pudo crear el vehículo.');
         target = withMessage(back, 'error', message);
+    }
+
+    redirect(target);
+}
+
+/** Edita un vehículo existente. Misma validación que al crear, sin el límite del plan. */
+export async function updateVehicle(formData: FormData) {
+    const { companyId } = await requireAdmin();
+    const back = '/admin/vehiculos';
+    const id = formId(formData, 'id');
+    if (!id) redirect(back);
+
+    const [existing] = await db.select().from(vehicles).where(and(eq(vehicles.id, id), eq(vehicles.companyId, companyId)));
+    if (!existing) redirect(withMessage(back, 'error', 'Vehículo no encontrado.'));
+
+    let target = `/admin/vehiculos/${id}`;
+    try {
+        const input = await vehicleInput(formData, companyId);
+        const depot = await resolveDepot(formData, input.depotAddress);
+
+        await db.update(vehicles).set({
+            ...input,
+            depotLatitude: depot?.latitude ?? null,
+            depotLongitude: depot?.longitude ?? null,
+            updatedAt: new Date(),
+        }).where(and(eq(vehicles.id, id), eq(vehicles.companyId, companyId)));
+
+        revalidatePath(back);
+        target = withMessage(back, 'ok', `Vehículo «${input.name}» actualizado.`);
+    } catch (error) {
+        console.error('[updateVehicle]', error);
+        const message = isUniqueViolation(error)
+            ? 'Ya existe un vehículo con esa placa o ese chofer ya tiene vehículo asignado.'
+            : messageOf(error, 'No se pudo guardar el vehículo.');
+        target = withMessage(`/admin/vehiculos/${id}`, 'error', message);
     }
 
     redirect(target);

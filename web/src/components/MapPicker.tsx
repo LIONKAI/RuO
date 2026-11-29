@@ -24,12 +24,17 @@ const parse = (raw: string): number | null => {
 export function MapPicker({
     hint = "Toca el mapa para marcar el punto (o arrastra el marcador).",
     pinLabel = "⌂",
+    initialLatitude = null,
+    initialLongitude = null,
 }: {
     hint?: string;
     pinLabel?: string;
+    /** Punto ya guardado (formularios de edición): el marcador nace puesto. */
+    initialLatitude?: number | null;
+    initialLongitude?: number | null;
 }) {
-    const [lat, setLat] = useState("");
-    const [lng, setLng] = useState("");
+    const [lat, setLat] = useState(initialLatitude != null ? initialLatitude.toFixed(6) : "");
+    const [lng, setLng] = useState(initialLongitude != null ? initialLongitude.toFixed(6) : "");
 
     const point = useMemo<[number, number] | null>(() => {
         const la = parse(lat);

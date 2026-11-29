@@ -14,6 +14,7 @@ async function logout() {
 const adminNav = [
     ["/admin", "Flota"],
     ["/admin/pedidos", "Pedidos"],
+    ["/admin/clientes", "Clientes"],
     ["/admin/vehiculos", "Vehículos"],
     ["/admin/choferes", "Choferes"],
     ["/admin/resumen", "Resumen"],

@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import Link from "next/link";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { vehicles, profiles } from "@/db/schema";
@@ -87,13 +88,17 @@ export default async function VehiculosPage({ searchParams }: { searchParams: Pr
                                 <p className="text-xs text-neutral-500">
                                     {driver ? `Chofer: ${driver.name}` : "Sin chofer asignado"}
                                     {` · ${v.fuelLitersPerKm} L/km`}
+                                    {v.capacityUnits != null ? ` · capacidad ${v.capacityUnits}` : ""}
                                     {v.depotAddress ? ` · ⌂ ${v.depotAddress}` : " · sin base"}
                                 </p>
                             </div>
-                            <form action={deleteVehicle}>
-                                <input type="hidden" name="id" value={v.id} />
-                                <button className="btn btn-ghost px-3 py-2 text-xs text-alert">Eliminar</button>
-                            </form>
+                            <div className="flex items-center gap-2">
+                                <Link href={`/admin/vehiculos/${v.id}`} className="btn btn-ghost px-3 py-2 text-xs text-ruo-600">Editar</Link>
+                                <form action={deleteVehicle}>
+                                    <input type="hidden" name="id" value={v.id} />
+                                    <button className="btn btn-ghost px-3 py-2 text-xs text-alert">Eliminar</button>
+                                </form>
+                            </div>
                         </div>
                     ))}
                     {fleet.length === 0 && <div className="corners border border-neutral-200 bg-white p-6 text-sm text-neutral-500">Sin vehículos registrados.</div>}

@@ -6,7 +6,7 @@ import { destinations, vehicles, workdays } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { AppShell } from "@/components/AppShell";
 import { RouteMap, type MapStop } from "@/components/MapLoader";
-import { optimizeRoute } from "./actions";
+import { optimizeRoute, assignDestination } from "./actions";
 import { DestinationStatus, WorkdayStatus, formatTime, isIsoDate, todayIso, workdayStatusLabel } from "@/lib/domain";
 
 export const instant = false;
@@ -56,6 +56,8 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
                         const dests = allDests.filter((d) => d.workdayId === day?.id);
                         const done = dests.filter((d) => d.status === DestinationStatus.Completed).length;
                         const failed = dests.filter((d) => d.status === DestinationStatus.Failed).length;
+                        const pendingDests = dests.filter((d) => d.status === DestinationStatus.Pending).sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+                        const otherVehicles = fleet.filter((v) => v.id !== vehicle.id);
                         return (
                             <div key={vehicle.id} className="corners border border-neutral-200 bg-white p-5">
                                 <div className="mb-3 flex items-center justify-between">
@@ -82,6 +84,32 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
                                         <input type="hidden" name="date" value={date} />
                                         <button className="btn btn-secondary py-1 text-xs">Reoptimizar ruta</button>
                                     </form>
+                                )}
+                                {pendingDests.length > 0 && otherVehicles.length > 0 && (
+                                    <details className="mt-3">
+                                        <summary className="cursor-pointer text-xs font-semibold text-neutral-500 select-none">
+                                            ⇄ Reasignar paradas ({pendingDests.length} pendientes)
+                                        </summary>
+                                        <div className="mt-2 flex flex-col gap-1.5">
+                                            {pendingDests.map((d) => (
+                                                <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 border border-neutral-100 px-2 py-1.5">
+                                                    <p className="min-w-0 flex-1 truncate text-xs"><span className="font-semibold">{d.position}.</span> {d.reference}</p>
+                                                    <form action={assignDestination} className="flex items-center gap-1">
+                                                        <input type="hidden" name="id" value={d.id} />
+                                                        <input type="hidden" name="date" value={date} />
+                                                        <input type="hidden" name="origin" value="flota" />
+                                                        <select name="vehicle_id" required className="input max-w-28 px-1.5 py-0.5 text-xs" defaultValue="">
+                                                            <option value="" disabled>Mover a…</option>
+                                                            {otherVehicles.map((v) => (
+                                                                <option key={v.id} value={v.id}>{v.name}</option>
+                                                            ))}
+                                                        </select>
+                                                        <button className="btn btn-ghost px-2 py-0.5 text-xs text-ruo-600" title="Mover a ese vehículo">⇄</button>
+                                                    </form>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </details>
                                 )}
                             </div>
                         );

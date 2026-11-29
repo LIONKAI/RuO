@@ -4,6 +4,7 @@ import { db } from '@/db';
 import { destinations, vehicles, workdays } from '@/db/schema';
 import { planRoute, RoutingServiceError, type PlannedStop } from '@/lib/services/osrm';
 import { rebalanceCapacities, splitPool } from '@/lib/services/fleet';
+import { fitsCapacity } from '@/lib/services/recurrence';
 import { withDbRetry } from '@/lib/retry';
 import { DestinationStatus, WorkdayStatus, todayIso, type Coordinates } from '@/lib/domain';
 import type { Destination, Vehicle, Workday } from '@/db/schema';
@@ -53,13 +54,18 @@ interface RoutePlan {
  * Calcula (sin escribir nada) el orden óptimo de las paradas pendientes de un
  * workday más `incoming`. La ruta parte de la última parada visitada o, si la
  * jornada no empezó, del depósito del vehículo.
+ * `excludeIds` deja fuera paradas que están por salir del workday (reasignación):
+ * como no entran al plan, writePlan no las toca y conservan su estado actual.
  */
-async function planWorkday(workday: Workday, vehicle: Vehicle | null, incoming: Destination[] = []): Promise<RoutePlan> {
+async function planWorkday(workday: Workday, vehicle: Vehicle | null, incoming: Destination[] = [], excludeIds: Set<number> = new Set()): Promise<RoutePlan> {
     const current = await destinationsOf(workday.id);
     const visited = current
         .filter((d) => d.status !== DestinationStatus.Pending)
         .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
-    const pending = [...current.filter((d) => d.status === DestinationStatus.Pending), ...incoming];
+    const pending = [
+        ...current.filter((d) => d.status === DestinationStatus.Pending && !excludeIds.has(d.id)),
+        ...incoming,
+    ];
 
     const lastVisited = visited[visited.length - 1];
     const anchor: Coordinates | null = lastVisited
@@ -168,6 +174,64 @@ export async function distributeFleet(date: string, companyId: string): Promise<
         routes: plans.length,
         leftover: leftover.length,
     };
+}
+
+/**
+ * Mueve una parada pendiente a la ruta del vehículo destino: reasignación en
+ * plena jornada (horas pico) o asignación manual desde el pool. Ambas rutas se
+ * recalculan con OSRM ANTES de escribir: si el servicio falla, nada cambia.
+ * Respeta la capacidad del vehículo destino. Devuelve el workday destino.
+ */
+export async function moveStopToVehicle(destinationId: number, targetVehicleId: number, companyId: string): Promise<Workday> {
+    const [dest] = await withDbRetry(() => db.select().from(destinations)
+        .where(and(eq(destinations.id, destinationId), eq(destinations.companyId, companyId))));
+    if (!dest) throw new RoutingServiceError('Pedido no encontrado.');
+    if (dest.status !== DestinationStatus.Pending) throw new RoutingServiceError('Solo las paradas pendientes pueden moverse.');
+
+    const [targetVehicle] = await withDbRetry(() => db.select().from(vehicles)
+        .where(and(eq(vehicles.id, targetVehicleId), eq(vehicles.companyId, companyId))));
+    if (!targetVehicle) throw new RoutingServiceError('Vehículo no encontrado.');
+
+    const [sourceWorkday] = dest.workdayId
+        ? await withDbRetry(() => db.select().from(workdays).where(eq(workdays.id, dest.workdayId!)))
+        : [];
+    if (sourceWorkday?.vehicleId === targetVehicleId) {
+        throw new RoutingServiceError('Ese pedido ya está en la ruta de ese vehículo.');
+    }
+
+    const targetWorkday = await workdayFor(targetVehicleId, dest.serviceDate, companyId);
+
+    // Capacidad: la carga actual son las unidades de las paradas pendientes del destino.
+    if (targetVehicle.capacityUnits != null) {
+        const current = await destinationsOf(targetWorkday.id);
+        const load = current.filter((d) => d.status === DestinationStatus.Pending).reduce((sum, d) => sum + d.demandUnits, 0);
+        if (!fitsCapacity(targetVehicle.capacityUnits, load, dest.demandUnits)) {
+            throw new RoutingServiceError(`No cabe en «${targetVehicle.name}»: capacidad ${targetVehicle.capacityUnits} unidades y ya lleva ${load}.`);
+        }
+    }
+
+    // Planes calculados fuera de la transacción (todo o nada ante un fallo de OSRM).
+    const targetPlan = await planWorkday(targetWorkday, targetVehicle, [dest]);
+
+    let sourcePlan: RoutePlan | null = null;
+    if (sourceWorkday) {
+        const sourceVehicle = await vehicleOf(sourceWorkday);
+        const plan = await planWorkday(sourceWorkday, sourceVehicle, [], new Set([dest.id]));
+        if (plan.stops.length > 0) sourcePlan = plan;
+    }
+
+    await db.transaction(async (tx) => {
+        if (sourceWorkday && sourcePlan) await writePlan(tx, sourceWorkday, sourcePlan, false);
+        await writePlan(tx, targetWorkday, targetPlan, true);
+    });
+
+    // Si la ruta de origen se quedó sin pendientes, se cierra sola (con sus km).
+    if (sourceWorkday) {
+        const [fresh] = await db.select().from(workdays).where(eq(workdays.id, sourceWorkday.id));
+        if (fresh) await maybeCloseWorkday(fresh);
+    }
+
+    return targetWorkday;
 }
 
 /** Cierra la jornada si todas las paradas terminaron; calcula km y combustible. */

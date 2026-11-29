@@ -1,4 +1,4 @@
-import { boolean, date, doublePrecision, index, integer, jsonb, numeric, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { boolean, date, doublePrecision, index, integer, jsonb, numeric, pgTable, smallint, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 
 export const companies = pgTable('companies', {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -61,12 +61,35 @@ export const workdays = pgTable(
     (t) => [unique().on(t.vehicleId, t.date)],
 );
 
+/** Clientes frecuentes: directorio con recurrencia semanal opcional (0 = domingo). */
+export const customers = pgTable('customers', {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    companyId: uuid('company_id').notNull().references(() => companies.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    phone: text('phone'),
+    address: text('address').notNull(),
+    latitude: doublePrecision('latitude').notNull(),
+    longitude: doublePrecision('longitude').notNull(),
+    demandUnits: integer('demand_units').notNull().default(1),
+    amountToCollect: numeric('amount_to_collect', { precision: 10, scale: 2 }),
+    windowStart: text('window_start'),
+    windowEnd: text('window_end'),
+    weekdays: smallint('weekdays').array().notNull().default([]),
+    active: boolean('active').notNull().default(true),
+    notes: text('notes'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const destinations = pgTable(
     'destinations',
     {
         id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
         companyId: uuid('company_id').notNull().references(() => companies.id, { onDelete: 'cascade' }),
         workdayId: integer('workday_id').references(() => workdays.id, { onDelete: 'cascade' }),
+        customerId: integer('customer_id').references(() => customers.id, { onDelete: 'set null' }),
+        /** Notas de entrega para el chofer (se copian del cliente al generar el pedido). */
+        notes: text('notes'),
         address: text('address').notNull(),
         reference: text('reference').notNull(),
         phone: text('phone'),
@@ -102,6 +125,7 @@ export const destinations = pgTable(
     (t) => [
         index('destinations_workday_position_idx').on(t.workdayId, t.position),
         index('destinations_service_date_idx').on(t.serviceDate, t.workdayId),
+        index('destinations_customer_idx').on(t.customerId),
     ],
 );
 
@@ -120,4 +144,5 @@ export type Profile = typeof profiles.$inferSelect;
 export type Vehicle = typeof vehicles.$inferSelect;
 export type Workday = typeof workdays.$inferSelect;
 export type Destination = typeof destinations.$inferSelect;
+export type Customer = typeof customers.$inferSelect;
 export type PushSubscription = typeof pushSubscriptions.$inferSelect;

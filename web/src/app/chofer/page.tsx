@@ -78,6 +78,9 @@ export default async function DriverPage({ searchParams }: { searchParams: Promi
                                                 {d.windowStart && (
                                                     <p className="mt-0.5 text-xs font-semibold text-neutral-600">🕐 Entregar {d.windowStart}{d.windowEnd ? `–${d.windowEnd}` : ""}</p>
                                                 )}
+                                                {d.notes && d.status === DestinationStatus.Pending && (
+                                                    <p className="mt-1 rounded-lg bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-800">📋 {d.notes}</p>
+                                                )}
                                             </div>
                                         </div>
                                         <span className={`tag ${tagOf(d.status)}`}>{d.status === DestinationStatus.Completed ? "Entregado" : d.status === DestinationStatus.Failed ? "Fallido" : eta ? `ETA ${formatTime(eta)}` : "Pendiente"}</span>

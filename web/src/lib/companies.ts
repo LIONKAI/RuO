@@ -1,6 +1,6 @@
 import 'server-only';
 import { randomBytes, randomInt } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { companies, profiles } from '@/db/schema';
 import { supabaseAdmin } from '@/lib/supabase';
@@ -124,6 +124,42 @@ export async function createDriver(input: {
         role: 'driver',
         companyId: input.companyId,
     });
+}
+
+/** Chofer de la empresa o error — la autorización de las acciones de chofer. */
+async function requireCompanyDriver(companyId: string, driverId: string) {
+    const [driver] = await db.select().from(profiles)
+        .where(and(eq(profiles.id, driverId), eq(profiles.companyId, companyId), eq(profiles.role, 'driver')))
+        .limit(1);
+    if (!driver) throw new CompanyError('Chofer no encontrado en tu empresa.');
+    return driver;
+}
+
+/** Renombra un chofer (el correo de acceso no cambia). */
+export async function renameDriver(companyId: string, driverId: string, name: string): Promise<void> {
+    const clean = name.trim().slice(0, 80);
+    if (clean.length < 2) throw new CompanyError('El nombre es obligatorio.');
+    await requireCompanyDriver(companyId, driverId);
+    await db.update(profiles).set({ name: clean, updatedAt: new Date() }).where(eq(profiles.id, driverId));
+}
+
+/** Nueva contraseña para el chofer (el admin se la dicta y se la pasa). */
+export async function resetDriverPassword(companyId: string, driverId: string, password: string): Promise<void> {
+    if (password.length < 8) throw new CompanyError('La contraseña debe tener al menos 8 caracteres.');
+    await requireCompanyDriver(companyId, driverId);
+    const { error } = await supabaseAdmin().auth.admin.updateUserById(driverId, { password });
+    if (error) throw new CompanyError(`No se pudo actualizar la contraseña: ${error.message}`);
+}
+
+/**
+ * Elimina la cuenta del chofer. Al borrar el usuario de auth cae su perfil en
+ * cascada y los vehículos quedan sin chofer (driver_id set null); las entregas
+ * históricas no se tocan porque pertenecen al vehículo, no a la cuenta.
+ */
+export async function deleteDriver(companyId: string, driverId: string): Promise<void> {
+    const driver = await requireCompanyDriver(companyId, driverId);
+    const { error } = await supabaseAdmin().auth.admin.deleteUser(driver.id);
+    if (error) throw new CompanyError(`No se pudo eliminar la cuenta: ${error.message}`);
 }
 
 /** Regenera la api_key de una empresa (la anterior deja de funcionar al instante). */

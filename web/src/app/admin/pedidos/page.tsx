@@ -1,9 +1,16 @@
 import { connection } from "next/server";
+import Link from "next/link";
+import { and, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { destinations, vehicles } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { AppShell } from "@/components/AppShell";
-import { createDestination, deleteDestination, distribute, importDestinations, requeueDestination } from "../actions";
+import { createDestination, deleteDestination, distribute, importDestinations, requeueDestination, assignDestination } from "../actions";
+import { addCustomerToPool, generateRecurring } from "../clientes/actions";
 import { poolFor, failedFor, trackingUrl } from "@/lib/queries";
+import { customersOf } from "@/lib/customers";
 import { trackingLink } from "@/lib/services/whatsapp";
+import { customersDueOn, weekdaysSummary } from "@/lib/services/recurrence";
 import { todayIso, isIsoDate } from "@/lib/domain";
 import { PoolPicker } from "@/components/PoolPicker";
 import { ImportPedidos } from "@/components/ImportPedidos";
@@ -19,6 +26,15 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
     const date = isIsoDate(sp.fecha) ? sp.fecha : todayIso();
     const pool = await poolFor(date, companyId);
     const failed = await failedFor(date, companyId);
+    const fleet = await db.select().from(vehicles).where(eq(vehicles.companyId, companyId)).orderBy(vehicles.id);
+    const customers = await customersOf(companyId);
+    // Clientes que ya tienen pedido ese día: no se repiten ni en quick-add ni en recurrentes.
+    const yaEnElDia = new Set(
+        (await db.select({ customerId: destinations.customerId }).from(destinations)
+            .where(and(eq(destinations.companyId, companyId), eq(destinations.serviceDate, date))))
+        .map((d) => d.customerId),
+    );
+    const recurrentesPendientes = customersDueOn(customers, date).filter((c) => !yaEnElDia.has(c.id));
     const base = process.env.NEXT_PUBLIC_APP_URL ?? "https://localhost:3000";
 
     return (
@@ -28,7 +44,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
                     <p className="eyebrow text-ruo-600">Pool · {date}</p>
                     <h1 className="font-display text-3xl font-extrabold uppercase">Pedidos sin asignar</h1>
                 </div>
-                <div className="flex items-end gap-2">
+                <div className="flex flex-wrap items-end gap-2">
                     <form className="flex items-end gap-2">
                         <div>
                             <label className="label">Fecha de servicio</label>
@@ -36,6 +52,14 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
                         </div>
                         <button className="btn btn-secondary py-1.5">Ver</button>
                     </form>
+                    {customers.length > 0 && (
+                        <form action={generateRecurring}>
+                            <input type="hidden" name="date" value={date} />
+                            <button className="btn btn-secondary py-1.5" disabled={recurrentesPendientes.length === 0} title={recurrentesPendientes.length ? recurrentesPendientes.map((c) => c.name).join(", ") : "Sin recurrencias para esta fecha"}>
+                                ↻ Generar recurrentes ({recurrentesPendientes.length})
+                            </button>
+                        </form>
+                    )}
                     <ImportPedidos action={importDestinations} date={date} />
                     <form action={distribute}>
                         <input type="hidden" name="date" value={date} />
@@ -81,12 +105,44 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
                                     <input name="window_end" type="time" className="input px-2" />
                                 </div>
                             </div>
+                            <div>
+                                <label className="label">Notas para el chofer <span className="text-neutral-400 normal-case">(opcional)</span></label>
+                                <input name="notes" className="input" placeholder="Bidón retornable · portón azul" />
+                            </div>
                             <p className="text-[11px] text-neutral-500 sm:col-span-2">
                                 Ubicación exacta (opcional): toca el mapa de la derecha donde es la entrega. Si no marcas nada, se busca por dirección.
                             </p>
                             <button className="btn btn-primary sm:col-span-2">+ Agregar al pool</button>
                         </form>
                     </div>
+
+                    {customers.length > 0 && (
+                        <details className="corners border border-neutral-200 bg-white p-5">
+                            <summary className="cursor-pointer font-display text-lg font-bold uppercase select-none">
+                                Clientes frecuentes — agregar con un clic
+                            </summary>
+                            <div className="mt-3 flex flex-col gap-1.5">
+                                {customers.map((c) => {
+                                    const yaEsta = yaEnElDia.has(c.id);
+                                    return (
+                                        <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 border border-neutral-100 px-3 py-2">
+                                            <div className="min-w-0">
+                                                <p className="truncate text-sm font-semibold">{c.name}</p>
+                                                <p className="truncate text-xs text-neutral-500">{weekdaysSummary(c.weekdays)} · {c.address}</p>
+                                            </div>
+                                            <form action={addCustomerToPool}>
+                                                <input type="hidden" name="customer_id" value={c.id} />
+                                                <input type="hidden" name="date" value={date} />
+                                                <button className="btn btn-secondary px-3 py-1.5 text-xs" disabled={yaEsta}>
+                                                    {yaEsta ? "✓ Ya está en el día" : "+ Al pool"}
+                                                </button>
+                                            </form>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </details>
+                    )}
 
                     <div className="corners border border-neutral-200 bg-white p-5">
                         <h2 className="mb-4 font-display text-lg font-bold uppercase">En espera ({pool.length})</h2>
@@ -100,8 +156,23 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
                                             <p className="text-sm font-semibold">{d.reference}</p>
                                             <p className="text-xs text-neutral-500">{d.address}{d.phone ? ` · ${d.phone}` : ""}</p>
                                         </div>
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            {fleet.length > 0 && (
+                                                <form action={assignDestination} className="flex items-center gap-1">
+                                                    <input type="hidden" name="id" value={d.id} />
+                                                    <input type="hidden" name="date" value={date} />
+                                                    <input type="hidden" name="origin" value="pool" />
+                                                    <select name="vehicle_id" required className="input max-w-28 px-1.5 py-0.5 text-xs" defaultValue="">
+                                                        <option value="" disabled>Asignar a…</option>
+                                                        {fleet.map((v) => (
+                                                            <option key={v.id} value={v.id}>{v.name}</option>
+                                                        ))}
+                                                    </select>
+                                                    <button className="btn btn-ghost px-2 py-0.5 text-xs text-ruo-600" title="Asignar y recalcular la ruta">⇄</button>
+                                                </form>
+                                            )}
                                             {wa && <a href={wa} target="_blank" className="btn btn-ghost px-3 py-2 text-xs text-done">WhatsApp ↗</a>}
+                                            <Link href={`/admin/pedidos/${d.id}`} className="btn btn-ghost px-3 py-2 text-xs text-ruo-600">Editar</Link>
                                             <form action={deleteDestination}>
                                                 <input type="hidden" name="id" value={d.id} />
                                                 <input type="hidden" name="date" value={date} />

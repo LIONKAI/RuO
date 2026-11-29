@@ -53,6 +53,7 @@ export default async function EntregaDetallePage({ params }: { params: Promise<{
         dest.status === DestinationStatus.Failed ? ["Fallido el", fmtTime(dest.failedAt)] : null,
         dest.recipientName ? ["Recibió", dest.recipientName] : null,
         dest.failureReason ? ["Motivo de falla", dest.failureReason] : null,
+        dest.notes ? ["Notas de entrega", dest.notes] : null,
         dest.podNote ? ["Nota del chofer", dest.podNote] : null,
         dest.deliveredLatitude != null ? ["Ubicación de entrega",
             <a key="gps" className="text-ruo-600 underline" target="_blank" rel="noreferrer"

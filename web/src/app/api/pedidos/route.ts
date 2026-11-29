@@ -4,6 +4,7 @@ import { companyForApiRequest, unauthorized } from '@/lib/api-auth';
 import { geocode } from '@/lib/services/geocoder';
 import { RoutingServiceError } from '@/lib/services/osrm';
 import { trackingUrl } from '@/lib/queries';
+import { customerIdForPhone } from '@/lib/customers';
 import { isIsoDate, todayIso } from '@/lib/domain';
 
 /**
@@ -64,6 +65,7 @@ export async function POST(request: Request) {
         address: direccion,
         reference,
         phone: telefono,
+        customerId: await customerIdForPhone(company.id, telefono),
         latitude: coords.latitude,
         longitude: coords.longitude,
         serviceDate: fecha,
