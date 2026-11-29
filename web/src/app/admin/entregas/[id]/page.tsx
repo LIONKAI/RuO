@@ -98,17 +98,37 @@ export default async function EntregaDetallePage({ params }: { params: Promise<{
                     </dl>
                 </div>
 
-                <div className="flex flex-col gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                     <div className="corners border border-neutral-200 bg-white p-5">
                         <p className="eyebrow mb-3">Foto de entrega</p>
                         {photoUrl
-                            ? <a href={photoUrl} target="_blank" rel="noreferrer"><img src={photoUrl} alt="Foto de entrega" className="w-full rounded-xl border border-neutral-100" /></a>
+                            ? (
+                                <div>
+                                    <a href={photoUrl} target="_blank" rel="noreferrer">
+                                        <img src={photoUrl} alt="Foto de entrega" className="h-36 w-auto rounded-xl border border-neutral-100 object-cover transition-transform hover:scale-[1.02]" />
+                                    </a>
+                                    <p className="mt-1.5 flex gap-3 text-xs">
+                                        <a href={photoUrl} target="_blank" rel="noreferrer" className="font-semibold text-ruo-600 hover:underline">Ampliar</a>
+                                        <a href={photoUrl} download={`entrega-${dest.id}.jpg`} className="font-semibold text-ruo-600 hover:underline">Descargar</a>
+                                    </p>
+                                </div>
+                            )
                             : <p className="text-sm text-neutral-400">Sin foto registrada.</p>}
                     </div>
                     <div className="corners border border-neutral-200 bg-white p-5">
                         <p className="eyebrow mb-3">Firma del receptor</p>
                         {signatureUrl
-                            ? <img src={signatureUrl} alt="Firma" className="w-full max-w-xs rounded-xl border border-neutral-100 bg-white" />
+                            ? (
+                                <div>
+                                    <a href={signatureUrl} target="_blank" rel="noreferrer">
+                                        <img src={signatureUrl} alt="Firma" className="h-24 w-auto rounded-xl border border-neutral-100 bg-white object-contain transition-transform hover:scale-[1.02]" />
+                                    </a>
+                                    <p className="mt-1.5 flex gap-3 text-xs">
+                                        <a href={signatureUrl} target="_blank" rel="noreferrer" className="font-semibold text-ruo-600 hover:underline">Ampliar</a>
+                                        <a href={signatureUrl} download={`firma-${dest.id}.png`} className="font-semibold text-ruo-600 hover:underline">Descargar</a>
+                                    </p>
+                                </div>
+                            )
                             : <p className="text-sm text-neutral-400">Sin firma registrada.</p>}
                     </div>
                 </div>

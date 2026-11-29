@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { MapStop } from "./DepotMap";
 
@@ -34,9 +34,33 @@ export function PoolPicker({ stops, formId }: { stops: MapStop[]; formId: string
         return [la, lo];
     }, [lat, lng]);
 
+    const lastAutofill = useRef("");
+
+    // Geocodificación inversa: al tocar el mapa, la dirección se rellena sola.
+    // No pisa lo que el usuario escribió a mano — solo rellena si el campo está
+    // vacío o todavía tiene el texto auto-rellenado anterior.
+    const reverseFill = async (la: number, lo: number) => {
+        const form = document.getElementById(formId);
+        const input = form?.querySelector("input[name=address]") as HTMLInputElement | null;
+        if (!input) return;
+        if (input.value.trim() !== "" && input.value !== lastAutofill.current) return;
+        try {
+            const res = await fetch(
+                `https://nominatim.openstreetmap.org/reverse?lat=${la}&lon=${lo}&format=jsonv2&zoom=18`,
+                { headers: { "Accept-Language": "es" } },
+            );
+            const data = await res.json();
+            if (data?.display_name) {
+                input.value = data.display_name;
+                lastAutofill.current = data.display_name;
+            }
+        } catch { /* sin red o Nominatim caído — la dirección se escribe a mano */ }
+    };
+
     const pick = (la: number, lo: number) => {
         setLat(la.toFixed(6));
         setLng(lo.toFixed(6));
+        void reverseFill(la, lo);
     };
 
     return (
@@ -87,7 +111,7 @@ export function PoolPicker({ stops, formId }: { stops: MapStop[]; formId: string
             <p className="text-[11px] text-neutral-500">
                 {point
                     ? "Punto marcado — arrastra el pin + para afinarlo, o toca otro lugar."
-                    : "Toca el mapa donde es la entrega (opcional). Los pines grises son pedidos ya en el pool."}
+                    : "Toca el mapa donde es la entrega — la dirección se rellena sola. Los pines grises son pedidos ya en el pool."}
             </p>
         </div>
     );

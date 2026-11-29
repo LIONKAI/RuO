@@ -39,11 +39,10 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
                 </div>
                 <form className="flex flex-wrap items-end gap-2">
                     <div>
-                        <label className="label">Fecha</label>
+                        <label className="label">Consultar otro día</label>
                         <input type="date" name="fecha" defaultValue={date} className="input py-1.5" />
                     </div>
                     <button className="btn btn-secondary py-1.5">Ver</button>
-                    <Link href="/admin/pedidos" className="btn btn-primary py-1.5">Pool de pedidos →</Link>
                 </form>
             </div>
 

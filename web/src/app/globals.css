@@ -27,6 +27,10 @@
 @layer base {
     body {
         @apply bg-slate-50 font-sans text-slate-800 antialiased;
+        background-image:
+            linear-gradient(to right, rgb(13 148 136 / 0.045) 1px, transparent 1px),
+            linear-gradient(to bottom, rgb(13 148 136 / 0.045) 1px, transparent 1px);
+        background-size: 36px 36px;
     }
 }
 
