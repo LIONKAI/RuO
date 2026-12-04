@@ -71,7 +71,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
                                 {dests.length > 0 && (
                                     <div className="mb-3">
                                         <div className="mb-1 flex justify-between text-xs"><span>{done}/{dests.length} entregados{failed ? ` · ${failed} fallidos` : ""}</span><span>{Math.round((done / dests.length) * 100)}%</span></div>
-                                        <div className="h-[4px] bg-neutral-100"><div className="h-full bg-ruo-600" style={{ width: `${(done / dests.length) * 100}%` }} /></div>
+                                        <div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-ruo-500 to-ruo-400 transition-all duration-500" style={{ width: `${(done / dests.length) * 100}%` }} /></div>
                                     </div>
                                 )}
                                 {feat.liveGps && day?.lastLatitude != null && (
@@ -119,9 +119,12 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
                         </div>
                     )}
                 </div>
-                {feat.liveGps
-                    ? <LiveFleetMap geometry={geometries.length ? geometries : null} height={520} mobileHeight={300} />
-                    : <RouteMap stops={[]} geometry={geometries.length ? geometries : null} height={520} mobileHeight={300} />}
+                {/* Mapa sticky: queda visible mientras se recorre la flota */}
+                <div className="self-start lg:sticky lg:top-20">
+                    {feat.liveGps
+                        ? <LiveFleetMap geometry={geometries.length ? geometries : null} height={520} mobileHeight={300} />
+                        : <RouteMap stops={[]} geometry={geometries.length ? geometries : null} height={520} mobileHeight={300} />}
+                </div>
             </div>
         </AppShell>
     );

@@ -1,5 +1,6 @@
 import { connection } from "next/server";
-import { and, eq, gte, lte, sql } from "drizzle-orm";
+import Link from "next/link";
+import { and, desc, eq, gte, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { destinations, profiles, vehicles, workdays } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
@@ -63,6 +64,23 @@ export default async function ReportesPage({ searchParams }: { searchParams: Pro
         .groupBy(destinations.serviceDate)
         .orderBy(destinations.serviceDate);
 
+    // Detalle de entregas del rango, enlazado a la vista de evidencia.
+    const detalle = await db.select({
+        id: destinations.id,
+        serviceDate: destinations.serviceDate,
+        reference: destinations.reference,
+        address: destinations.address,
+        status: destinations.status,
+        amountToCollect: destinations.amountToCollect,
+        collectionStatus: destinations.collectionStatus,
+        vehicle: vehicles.name,
+    }).from(destinations)
+        .leftJoin(workdays, eq(destinations.workdayId, workdays.id))
+        .leftJoin(vehicles, eq(workdays.vehicleId, vehicles.id))
+        .where(and(eq(destinations.companyId, companyId), gte(destinations.serviceDate, desde), lte(destinations.serviceDate, hasta)))
+        .orderBy(desc(destinations.serviceDate), desc(destinations.id))
+        .limit(300);
+
     const maxDia = Math.max(1, ...porDia.map((d) => Number(d.total)));
     const efectividad = Number(totales.total) > 0 ? Math.round((Number(totales.completados) / Number(totales.total)) * 100) : 0;
 
@@ -122,12 +140,40 @@ export default async function ReportesPage({ searchParams }: { searchParams: Pro
                         {porDia.map((d) => (
                             <div key={d.fecha} className="flex items-center gap-2 text-xs">
                                 <span className="w-20 shrink-0 text-neutral-500">{d.fecha.slice(5)}</span>
-                                <div className="h-3 bg-ruo-600" style={{ width: `${(Number(d.total) / maxDia) * 70}%` }} />
+                                <div className="h-3 rounded-full bg-gradient-to-r from-ruo-600 to-ruo-400" style={{ width: `${(Number(d.total) / maxDia) * 70}%` }} />
                                 <span className="shrink-0">{Number(d.completados)}/{Number(d.total)}</span>
                             </div>
                         ))}
                     </div>
                 </div>
+            </div>
+
+            <div className="corners mt-4 border border-neutral-200 bg-white p-5">
+                <h2 className="mb-4 font-display text-lg font-bold uppercase">Detalle de entregas</h2>
+                {detalle.length === 0 && <p className="text-sm text-neutral-400">Sin entregas en este rango.</p>}
+                <div className="flex flex-col gap-1.5">
+                    {detalle.map((d) => (
+                        <Link
+                            key={d.id}
+                            href={`/admin/entregas/${d.id}`}
+                            className="group flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-neutral-100 px-3 py-2 transition-all hover:-translate-y-px hover:border-ruo-200 hover:bg-ruo-50/60 hover:shadow-sm"
+                        >
+                            <span className="w-20 shrink-0 text-xs text-neutral-400">{d.serviceDate.slice(5)}</span>
+                            <span className="min-w-0 flex-1 truncate text-sm font-medium">{d.reference ?? d.address}</span>
+                            <span className="hidden text-xs text-neutral-500 sm:inline">{d.vehicle ?? "—"}</span>
+                            {user.features.collections && d.amountToCollect != null && Number(d.amountToCollect) > 0 && (
+                                <span className={`text-xs font-semibold ${d.collectionStatus === "collected" ? "text-done" : "text-alert"}`}>
+                                    Bs {Number(d.amountToCollect).toFixed(2)}{d.collectionStatus === "collected" ? "" : " · sin cobrar"}
+                                </span>
+                            )}
+                            <span className={`tag ${d.status === "completed" ? "tag-done" : d.status === "failed" ? "tag-alert" : "tag-outline"}`}>
+                                {d.status === "completed" ? "Entregado" : d.status === "failed" ? "Fallido" : "Pendiente"}
+                            </span>
+                            <span className="text-xs text-ruo-600 opacity-0 transition-opacity group-hover:opacity-100">Ver →</span>
+                        </Link>
+                    ))}
+                </div>
+                {detalle.length === 300 && <p className="mt-2 text-xs text-neutral-400">Mostrando las 300 más recientes del rango.</p>}
             </div>
         </AppShell>
     );

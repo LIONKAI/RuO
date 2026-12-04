@@ -55,12 +55,13 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
 
     return (
         <AppShell user={user} section="admin">
-            <p className="eyebrow mb-1 text-ruo-600">Empresa</p>
-            <h1 className="mb-6 font-display text-3xl font-extrabold uppercase">Configuración</h1>
+            <div className="mx-auto max-w-2xl">
+                <p className="eyebrow mb-1 text-ruo-600">Empresa</p>
+                <h1 className="mb-6 font-display text-3xl font-extrabold uppercase">Configuración</h1>
 
             {sp.ok && <p className="mb-4 rounded-xl border border-done bg-done-50 px-3 py-2 text-sm text-done">{sp.ok}</p>}
 
-            <div className="flex max-w-2xl flex-col gap-4">
+            <div className="flex flex-col gap-4">
                 <div className="corners border border-neutral-200 bg-white p-5">
                     <h2 className="mb-3 font-display text-lg font-bold uppercase">{company?.name ?? "Empresa"}</h2>
                     <p className="text-xs text-neutral-500">Los datos operativos (pedidos, vehículos, choferes) son privados de tu empresa.</p>
@@ -73,12 +74,13 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                     </p>
                     <form action={saveFeatures} className="flex flex-col gap-2">
                         {(Object.keys(FEATURES) as FeatureKey[]).map((key) => (
-                            <label key={key} className="flex cursor-pointer items-start gap-2 rounded-xl border border-neutral-100 px-3 py-2 hover:bg-neutral-50 has-checked:border-ruo-200 has-checked:bg-ruo-50">
-                                <input type="checkbox" name={`feat_${key}`} defaultChecked={features[key]} className="mt-0.5 accent-ruo-600" />
+                            <label key={key} className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-white/60 bg-white/40 px-4 py-3 shadow-sm transition-all hover:bg-white/70 has-checked:border-ruo-300/60 has-checked:bg-ruo-50/60">
                                 <span>
                                     <span className="block text-sm font-semibold">{FEATURES[key].label}</span>
                                     <span className="block text-xs text-neutral-500">{FEATURES[key].description}</span>
                                 </span>
+                                <input type="checkbox" name={`feat_${key}`} defaultChecked={features[key]} className="peer sr-only" />
+                                <span className="switch" aria-hidden="true" />
                             </label>
                         ))}
                         <button className="btn btn-primary mt-1 self-start px-4 py-2 text-xs">Guardar funciones</button>
@@ -120,6 +122,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                         : <p className="mt-2 text-xs text-neutral-400">Sin configurar — los avisos se envían manual desde Pedidos.</p>}
                 </div>
                 )}
+            </div>
             </div>
         </AppShell>
     );

@@ -58,7 +58,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                             <input id="email" name="email" type="email" required autoComplete="email" className="input" placeholder="admin@ruo.com" />
                         </div>
                         <div>
-                            <label htmlFor="password" className="label">Contraseña</label>
+                            <div className="flex items-center justify-between">
+                                <label htmlFor="password" className="label">Contraseña</label>
+                                <Link href="/recuperar" className="mb-1.5 text-xs text-ruo-600 hover:underline">¿Olvidaste tu contraseña?</Link>
+                            </div>
                             <input id="password" name="password" type="password" required autoComplete="current-password" className="input" placeholder="••••••••" />
                         </div>
                         <button type="submit" className="btn btn-primary mt-2 w-full py-2.5">Ingresar →</button>

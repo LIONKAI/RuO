@@ -12,7 +12,7 @@ import { trackingUrl } from '@/lib/queries';
  * no puede romper una entrega.
  */
 
-export type NotifyEvent = 'en_camino' | 'entregado' | 'fallido';
+export type NotifyEvent = 'en_camino' | 'entregado' | 'fallido' | 'proximo';
 
 export interface NotifyPayload {
     evento: NotifyEvent;

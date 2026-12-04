@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { haversine, rebalanceCapacities, splitPool } from '../fleet';
+import { haversine, pickMinimalFleet, rebalanceCapacities, splitPool } from '../fleet';
 import { instruction } from '../directions';
 import { trackingLink, deliveredLink } from '../whatsapp';
 
@@ -45,6 +45,38 @@ describe('splitPool', () => {
         ]);
         const total = [...groups.values()].flat().length;
         expect(total).toBe(4);
+    });
+});
+
+describe('pickMinimalFleet', () => {
+    const demandOf = (d: { units: number }) => d.units;
+    const poolOf = (n: number, units = 1) => Array.from({ length: n }, (_, i) => ({ id: i, latitude: -17.8, longitude: -63.2, units }));
+    const fleet = [
+        { id: 1, depot: null, capacityUnits: 10 },
+        { id: 2, depot: null, capacityUnits: 20 },
+        { id: 3, depot: null, capacityUnits: 30 },
+        { id: 4, depot: null, capacityUnits: null },
+    ];
+
+    it('un solo camión cuando alcanza con el más grande', () => {
+        const picked = pickMinimalFleet(poolOf(15), fleet, demandOf);
+        expect(picked).toHaveLength(1);
+        expect(picked[0].id).toBe(3);
+    });
+
+    it('suma vehículos hasta cubrir la demanda', () => {
+        const picked = pickMinimalFleet(poolOf(45), fleet, demandOf);
+        expect(picked.map((v) => v.id)).toEqual([3, 2]);
+    });
+
+    it('el ilimitado solo entra como refuerzo', () => {
+        const picked = pickMinimalFleet(poolOf(70), fleet, demandOf);
+        expect(picked.map((v) => v.id)).toEqual([3, 2, 1, 4]);
+    });
+
+    it('sin capacidades configuradas usa toda la flota', () => {
+        const sinCaps = fleet.map((v) => ({ ...v, capacityUnits: null }));
+        expect(pickMinimalFleet(poolOf(10), sinCaps, demandOf)).toHaveLength(4);
     });
 });
 

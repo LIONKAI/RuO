@@ -111,6 +111,25 @@ export function parseCompletionInput(formData: FormData, base: { destinationId: 
 }
 
 /** Registra la entrega completa: POD, cobranza, notificaciones. Lanza DeliveryError. */
+/**
+ * Avisa por webhook al siguiente cliente de la fila: cuando el chofer cierra
+ * una parada, el siguiente pendiente recibe el evento 'proximo' ("eres el
+ * siguiente en la ruta") con su link de seguimiento. Silencioso por diseño.
+ */
+async function notifyNextUp(workday: Workday) {
+    try {
+        const pending = await db.select().from(destinations)
+            .where(and(eq(destinations.workdayId, workday.id), eq(destinations.status, DestinationStatus.Pending)))
+            .orderBy(destinations.position);
+        const next = pending[0];
+        if (next) {
+            await notifyCompany(workday.companyId, [payloadFor('proximo', '', next)]);
+        }
+    } catch (error) {
+        console.error('[notifyNextUp]', error);
+    }
+}
+
 export async function executeCompletion(input: CompletionInput): Promise<void> {
     const { destinationId, workday, dest } = input;
 
@@ -146,6 +165,7 @@ export async function executeCompletion(input: CompletionInput): Promise<void> {
     } catch (error) {
         console.error('[executeCompletion/push]', error);
     }
+    await notifyNextUp(workday);
 }
 
 /** Marca la parada como fallida con su motivo. Lanza DeliveryError. */
@@ -172,4 +192,5 @@ export async function executeFailure(destinationId: number, workday: Workday, de
     } catch (error) {
         console.error('[executeFailure/push]', error);
     }
+    await notifyNextUp(workday);
 }

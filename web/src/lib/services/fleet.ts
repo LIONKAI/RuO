@@ -94,6 +94,29 @@ function clusters<T extends Coordinates>(pool: T[], k: number): Cluster<T>[] {
 }
 
 /**
+ * Elige el menor número de vehículos que puede absorber la demanda del pool:
+ * si un camión alcanza, no salen todos a la calle. Se ordena por capacidad
+ * descendente y los vehículos sin límite quedan como refuerzo (solo se usan
+ * cuando los limitados no cubren la demanda). Si nadie tiene capacidad
+ * configurada no hay criterio para consolidar: se usa toda la flota.
+ */
+export function pickMinimalFleet<T extends Coordinates>(pool: T[], vehicles: FleetVehicle[], demandOf: (item: T) => number): FleetVehicle[] {
+    if (vehicles.length <= 1 || !vehicles.some((v) => v.capacityUnits != null)) return vehicles;
+
+    const demand = pool.reduce((sum, item) => sum + demandOf(item), 0);
+    const sorted = [...vehicles].sort((a, b) => (b.capacityUnits ?? -1) - (a.capacityUnits ?? -1));
+    const picked: FleetVehicle[] = [];
+    let covered = 0;
+
+    for (const vehicle of sorted) {
+        picked.push(vehicle);
+        covered += vehicle.capacityUnits ?? Infinity;
+        if (covered >= demand) break;
+    }
+    return picked;
+}
+
+/**
  * Divide el pool en un grupo por vehículo.
  * Retorna Map<vehicleId, items>.
  */

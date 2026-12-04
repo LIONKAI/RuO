@@ -32,14 +32,31 @@
 
     body {
         @apply bg-slate-50 font-sans text-slate-800 antialiased;
+        /* Fondo aurora: malla de gradientes fija (teal/cielo/esmeralda) con
+           un grid industrial tenue encima — da profundidad sin distraer. */
         background-image:
-            linear-gradient(to right, rgb(13 148 136 / 0.09) 1px, transparent 1px),
-            linear-gradient(to bottom, rgb(13 148 136 / 0.09) 1px, transparent 1px);
-        background-size: 32px 32px;
+            linear-gradient(to right, rgb(13 148 136 / 0.07) 1px, transparent 1px),
+            linear-gradient(to bottom, rgb(13 148 136 / 0.07) 1px, transparent 1px),
+            radial-gradient(60rem 38rem at 12% -12%, rgb(45 212 191 / 0.24), transparent 62%),
+            radial-gradient(52rem 34rem at 92% 4%, rgb(14 165 233 / 0.15), transparent 62%),
+            radial-gradient(56rem 42rem at 55% 112%, rgb(16 185 129 / 0.17), transparent 62%),
+            linear-gradient(180deg, #f8fafc 0%, #eef4f4 100%);
+        background-size:
+            34px 34px,
+            34px 34px,
+            100% 100%,
+            100% 100%,
+            100% 100%,
+            100% 100%;
+        background-attachment: fixed;
         /* Caret oculto por defecto: solo se ve dentro de campos de texto.
            Así ni un tap accidental ni la "navegación por cursor" (F7)
            dibujan un cursor de escritura donde no se puede escribir. */
         caret-color: transparent;
+    }
+
+    ::selection {
+        background: rgb(45 212 191 / 0.35);
     }
 
     input,
@@ -70,31 +87,31 @@
 
 @layer components {
     .btn {
-        @apply inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-ruo-400 disabled:cursor-not-allowed disabled:opacity-50;
+        @apply inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-ruo-400 disabled:cursor-not-allowed disabled:opacity-50;
     }
 
     .btn-primary {
-        @apply border-ruo-600 bg-ruo-600 text-white shadow-sm shadow-ruo-600/20 hover:border-ruo-700 hover:bg-ruo-700 active:scale-[0.98];
+        @apply border-ruo-600 bg-ruo-600 text-white shadow-md shadow-ruo-600/25 hover:-translate-y-px hover:border-ruo-700 hover:bg-ruo-700 hover:shadow-lg hover:shadow-ruo-700/30 active:translate-y-0 active:scale-[0.98] active:shadow-sm;
     }
 
     .btn-secondary {
-        @apply border-ruo-200 bg-white text-ruo-700 shadow-sm hover:border-ruo-300 hover:bg-ruo-50;
+        @apply border-ruo-200 bg-white/80 text-ruo-700 shadow-sm backdrop-blur-sm hover:-translate-y-px hover:border-ruo-300 hover:bg-ruo-50 hover:shadow-md active:translate-y-0;
     }
 
     .btn-success {
-        @apply border-done bg-done text-white shadow-sm shadow-done/20 hover:brightness-95 active:scale-[0.98];
+        @apply border-done bg-done text-white shadow-md shadow-done/25 hover:-translate-y-px hover:shadow-lg hover:brightness-95 active:translate-y-0 active:scale-[0.98];
     }
 
     .btn-alert {
-        @apply border-alert bg-alert text-white shadow-sm shadow-alert/20 hover:brightness-95 active:scale-[0.98];
+        @apply border-alert bg-alert text-white shadow-md shadow-alert/25 hover:-translate-y-px hover:shadow-lg hover:brightness-95 active:translate-y-0 active:scale-[0.98];
     }
 
     .btn-ghost {
-        @apply border-transparent bg-transparent text-slate-500 hover:text-ruo-700;
+        @apply border-transparent bg-transparent text-slate-500 hover:bg-ruo-50 hover:text-ruo-700;
     }
 
     .input {
-        @apply block w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-base text-slate-900 shadow-sm transition-colors placeholder:text-slate-400 focus:border-ruo-500 focus:ring-2 focus:ring-ruo-100 focus:outline-none;
+        @apply block w-full rounded-xl border border-slate-200 bg-white/85 px-3 py-2.5 text-base text-slate-900 shadow-sm transition-all duration-150 placeholder:text-slate-400 hover:border-slate-300 focus:border-ruo-500 focus:bg-white focus:ring-2 focus:ring-ruo-100 focus:outline-none;
     }
 
     .label {
@@ -184,4 +201,111 @@
 
 .flash-updated {
     animation: ruo-flash 2.5s ease-out;
+}
+
+/* ---- Glass pass (fuera de @layer: gana sobre las utilidades bg-white /
+   border-neutral-* que las páginas aplican a las tarjetas) ---- */
+
+@keyframes ruo-rise {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Tarjetas de vidrio: translúcidas con blur, borde luminoso superior y
+   sombra profunda en dos capas. Entrada animada sutil. */
+.corners {
+    background-color: rgb(255 255 255 / 0.5);
+    border-color: rgb(255 255 255 / 0.9) !important;
+    backdrop-filter: blur(18px) saturate(1.6);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+    box-shadow:
+        0 1px 0 rgb(255 255 255 / 0.9) inset,
+        0 8px 24px -8px rgb(15 118 110 / 0.14),
+        0 2px 6px rgb(15 23 42 / 0.05);
+    animation: ruo-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+/* Filas y sub-bloques dentro de tarjetas conservan fondo neutro pero
+   heredan el clima de vidrio. */
+.corners [class*="border-neutral-100"],
+.corners [class*="border-neutral-200"] {
+    border-color: rgb(226 232 240 / 0.7);
+}
+
+.map-box {
+    box-shadow:
+        0 1px 0 rgb(255 255 255 / 0.9) inset,
+        0 8px 24px -8px rgb(15 118 110 / 0.14),
+        0 2px 6px rgb(15 23 42 / 0.05);
+}
+
+/* Scrollbar discreto acorde al sistema. */
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: rgb(13 148 136 / 0.25);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: rgb(13 148 136 / 0.45);
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+/* Switch estilo iOS: usar como <input type="checkbox" class="peer sr-only">
+   seguido de <span class="switch" />. */
+.switch {
+    position: relative;
+    flex-shrink: 0;
+    width: 46px;
+    height: 26px;
+    border-radius: 999px;
+    background: rgb(148 163 184 / 0.55);
+    box-shadow: inset 0 1px 3px rgb(15 23 42 / 0.15);
+    transition: background-color 0.2s ease;
+}
+.switch::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgb(15 23 42 / 0.3);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.peer:checked ~ .switch {
+    background: var(--color-ruo-600);
+}
+.peer:checked ~ .switch::after {
+    transform: translateX(20px);
+}
+.peer:focus-visible ~ .switch {
+    outline: 2px solid var(--color-ruo-400);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .corners {
+        animation: none;
+    }
+    .switch::after {
+        transition: none;
+    }
 }

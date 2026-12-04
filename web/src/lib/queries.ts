@@ -3,7 +3,7 @@ import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { destinations, vehicles, workdays } from '@/db/schema';
 import { planRoute, RoutingServiceError, type PlannedStop } from '@/lib/services/osrm';
-import { rebalanceCapacities, splitPool } from '@/lib/services/fleet';
+import { pickMinimalFleet, rebalanceCapacities, splitPool } from '@/lib/services/fleet';
 import { fitsCapacity } from '@/lib/services/recurrence';
 import { withDbRetry } from '@/lib/retry';
 import { DestinationStatus, WorkdayStatus, todayIso, type Coordinates } from '@/lib/domain';
@@ -145,8 +145,10 @@ export async function distributeFleet(date: string, companyId: string): Promise<
             : null,
         capacityUnits: v.capacityUnits,
     }));
-    const rough = splitPool(pool, fleetVehicles);
-    const { groups, leftover } = rebalanceCapacities(rough, fleetVehicles, (d) => d.demandUnits);
+    // Reparto inteligente: solo salen los vehículos necesarios para la demanda.
+    const needed = pickMinimalFleet(pool, fleetVehicles, (d) => d.demandUnits);
+    const rough = splitPool(pool, needed);
+    const { groups, leftover } = rebalanceCapacities(rough, needed, (d) => d.demandUnits);
     // Los que no cupieron vuelven al pool: no se les asigna workday.
     const leftoverIds = new Set(leftover.map((d) => d.id));
     for (const [vehicleId, items] of groups) {

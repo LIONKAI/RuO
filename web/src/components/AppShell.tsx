@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Logo } from "./Logo";
+import { NavLinks } from "./NavLinks";
 import { PushSubscribe } from "./PushSubscribe";
 import { supabaseServer, type SessionUser } from "@/lib/supabase";
 
@@ -33,29 +34,25 @@ export function AppShell({ user, section, children }: { user: SessionUser; secti
     const showMobileNav = nav.length > 1;
 
     return (
-        <div className="flex min-h-screen flex-col bg-ruo-50">
-            <header className="sticky top-0 z-50 border-b border-neutral-200 bg-white">
+        <div className="flex min-h-screen flex-col">
+            <header className="sticky top-0 z-50 border-b border-ruo-950/40 bg-ruo-900/85 shadow-lg shadow-ruo-950/25 backdrop-blur-xl backdrop-saturate-150">
                 <div className="flex h-14 items-center justify-between px-4 sm:px-10">
-                    <Link href="/"><Logo size={24} /></Link>
-                    <div className="flex items-center gap-1 sm:gap-4">
+                    <Link href="/"><Logo size={24} light /></Link>
+                    <div className="flex items-center gap-1 sm:gap-3">
                         {/* Nav inline solo en desktop */}
-                        <nav className="hidden items-center gap-1 sm:flex sm:gap-4">
-                            {nav.map(([href, label]) => (
-                                <Link key={href} href={href} className="px-2 py-1 text-sm text-neutral-600 hover:text-ruo-700">{label}</Link>
-                            ))}
+                        <nav className="hidden items-center gap-0.5 sm:flex">
+                            <NavLinks items={nav} />
                         </nav>
-                        <span className="hidden text-xs text-neutral-400 sm:inline">{user.name}</span>
+                        <span className="hidden text-xs text-ruo-200/60 sm:inline">{user.name}</span>
                         <form action={logout}>
-                            <button type="submit" className="btn btn-ghost px-2 py-1 text-sm">Salir</button>
+                            <button type="submit" className="btn border-transparent bg-transparent px-2 py-1 text-sm text-ruo-100/70 hover:bg-white/10 hover:text-white">Salir</button>
                         </form>
                     </div>
                 </div>
                 {/* Segunda fila de navegación solo en móvil */}
                 {showMobileNav && (
                     <nav className="flex gap-1 overflow-x-auto px-4 pb-2 sm:hidden">
-                        {nav.map(([href, label]) => (
-                            <Link key={href} href={href} className="whitespace-nowrap px-3 py-1.5 text-sm text-neutral-600 hover:text-ruo-700">{label}</Link>
-                        ))}
+                        <NavLinks items={nav} mobile />
                     </nav>
                 )}
             </header>
