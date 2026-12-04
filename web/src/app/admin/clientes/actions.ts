@@ -23,12 +23,22 @@ const messageOf = (error: unknown, fallback: string) =>
 const text = (formData: FormData, key: string, max = 255): string =>
     String(formData.get(key) ?? '').trim().slice(0, max);
 
-/** Datos de cliente leídos del formulario (compartido entre crear y editar). */
-function customerInput(formData: FormData) {
+/** Admin + función 'recurring' activa; si está apagada en Config, rebota con aviso. */
+async function requireRecurring(back: string) {
+    const { user, companyId } = await requireAdmin();
+    if (!user.features.recurring) redirect(withMessage(back, 'error', 'Clientes recurrentes está desactivado en Config.'));
+    return { user, companyId };
+}
+
+/** Datos de cliente leídos del formulario (compartido entre crear y editar).
+ *  Si un campo ni siquiera viene en el form (función desactivada en Config),
+ *  conserva el valor existente en vez de pisarlo con null. */
+function customerInput(formData: FormData, existing?: { amountToCollect: string | null; demandUnits: number; windowStart: string | null; windowEnd: string | null; notes: string | null; weekdays: number[] }) {
     const name = text(formData, 'name', 120);
     const address = text(formData, 'address', 300);
     if (!name || !address) throw new RoutingServiceError('Nombre y dirección son obligatorios.');
 
+    const absent = (key: string) => formData.get(key) === null;
     const amount = Number(formData.get('amount'));
     const demandRaw = Number(formData.get('demand_units'));
     const hhmm = (v: FormDataEntryValue | null) => {
@@ -41,17 +51,20 @@ function customerInput(formData: FormData) {
         .filter((n) => Number.isInteger(n) && n >= 0 && n <= 6);
     // La recurrencia solo existe si el cliente está activo y marcó días.
     const uniqueWeekdays = [...new Set(weekdays)].sort((a, b) => a - b);
+    const noWeekdays = !formData.has('weekdays');
 
     return {
         name,
         phone: text(formData, 'phone', 30) || null,
         address,
-        demandUnits: Number.isFinite(demandRaw) && demandRaw >= 1 ? Math.min(Math.round(demandRaw), 1000) : 1,
-        amountToCollect: Number.isFinite(amount) && amount > 0 ? String(Math.min(amount, 999999)) : null,
-        windowStart: hhmm(formData.get('window_start')),
-        windowEnd: hhmm(formData.get('window_end')),
-        weekdays: uniqueWeekdays,
-        notes: text(formData, 'notes', 300) || null,
+        demandUnits: absent('demand_units') && existing ? existing.demandUnits
+            : Number.isFinite(demandRaw) && demandRaw >= 1 ? Math.min(Math.round(demandRaw), 1000) : 1,
+        amountToCollect: absent('amount') && existing ? existing.amountToCollect
+            : Number.isFinite(amount) && amount > 0 ? String(Math.min(amount, 999999)) : null,
+        windowStart: absent('window_start') && existing ? existing.windowStart : hhmm(formData.get('window_start')),
+        windowEnd: absent('window_end') && existing ? existing.windowEnd : hhmm(formData.get('window_end')),
+        weekdays: noWeekdays && existing ? existing.weekdays : uniqueWeekdays,
+        notes: absent('notes') && existing ? existing.notes : text(formData, 'notes', 300) || null,
     };
 }
 
@@ -76,8 +89,8 @@ async function resolvePoint(formData: FormData, address: string) {
 }
 
 export async function createCustomer(formData: FormData) {
-    const { companyId } = await requireAdmin();
     const back = '/admin/clientes';
+    const { companyId } = await requireRecurring(back);
 
     let target = back;
     try {
@@ -95,16 +108,17 @@ export async function createCustomer(formData: FormData) {
 }
 
 export async function updateCustomer(formData: FormData) {
-    const { companyId } = await requireAdmin();
+    const back = '/admin/clientes';
+    const { companyId } = await requireRecurring(back);
     const id = formId(formData, 'id');
-    if (!id) redirect('/admin/clientes');
+    if (!id) redirect(back);
 
     const [existing] = await db.select().from(customers).where(and(eq(customers.id, id), eq(customers.companyId, companyId)));
     if (!existing) redirect(withMessage('/admin/clientes', 'error', 'Cliente no encontrado.'));
 
     let target = `/admin/clientes/${id}`;
     try {
-        const input = customerInput(formData);
+        const input = customerInput(formData, existing);
         const point = await resolvePoint(formData, input.address);
         await db.update(customers).set({ ...input, ...point, updatedAt: new Date() })
             .where(and(eq(customers.id, id), eq(customers.companyId, companyId)));
@@ -120,12 +134,13 @@ export async function updateCustomer(formData: FormData) {
 
 /** Activa o pausa la recurrencia del cliente sin borrarlo. */
 export async function toggleCustomerActive(formData: FormData) {
-    const { companyId } = await requireAdmin();
+    const back = '/admin/clientes';
+    const { companyId } = await requireRecurring(back);
     const id = formId(formData, 'id');
-    if (!id) redirect('/admin/clientes');
+    if (!id) redirect(back);
 
     const [existing] = await db.select().from(customers).where(and(eq(customers.id, id), eq(customers.companyId, companyId)));
-    if (!existing) redirect('/admin/clientes');
+    if (!existing) redirect(back);
 
     await db.update(customers).set({ active: !existing.active, updatedAt: new Date() })
         .where(and(eq(customers.id, id), eq(customers.companyId, companyId)));
@@ -138,9 +153,10 @@ export async function toggleCustomerActive(formData: FormData) {
  * customer_id queda en null por el set null de la FK.
  */
 export async function deleteCustomer(formData: FormData) {
-    const { companyId } = await requireAdmin();
+    const back = '/admin/clientes';
+    const { companyId } = await requireRecurring(back);
     const id = formId(formData, 'id');
-    if (!id) redirect('/admin/clientes');
+    if (!id) redirect(back);
 
     await db.delete(customers).where(and(eq(customers.id, id), eq(customers.companyId, companyId)));
     revalidatePath('/admin/clientes');
@@ -149,9 +165,9 @@ export async function deleteCustomer(formData: FormData) {
 
 /** Agrega al cliente al pool de la fecha indicada (pedido de una vez, sin recurrencia). */
 export async function addCustomerToPool(formData: FormData) {
-    const { companyId } = await requireAdmin();
     const rawDate = formData.get('date');
     const date = isIsoDate(rawDate) ? rawDate : todayIso();
+    const { companyId } = await requireRecurring(`/admin/pedidos?fecha=${date}`);
     const back = `/admin/pedidos?fecha=${date}`;
     const id = formId(formData, 'customer_id');
     if (!id) redirect(back);
@@ -185,10 +201,10 @@ export async function addCustomerToPool(formData: FormData) {
 
 /** Genera en el pool los pedidos recurrentes que tocan en la fecha. */
 export async function generateRecurring(formData: FormData) {
-    const { companyId } = await requireAdmin();
     const rawDate = formData.get('date');
     const date = isIsoDate(rawDate) ? rawDate : todayIso();
     const back = `/admin/pedidos?fecha=${date}`;
+    const { companyId } = await requireRecurring(back);
 
     let target: string;
     try {

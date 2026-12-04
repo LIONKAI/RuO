@@ -94,7 +94,7 @@ async function geocodeOne(address: string): Promise<{ latitude: number; longitud
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Importación masiva de pedidos desde Excel/CSV con geocodificación en el navegador. */
-export function ImportPedidos({ action, date }: { action: (formData: FormData) => void; date: string }) {
+export function ImportPedidos({ action, date, collections = true }: { action: (formData: FormData) => void; date: string; collections?: boolean }) {
     const [fase, setFase] = useState<Fase>({ paso: "inicial" });
     const [abierto, setAbierto] = useState(false);
     const rowsRef = useRef<Row[]>([]);
@@ -163,7 +163,7 @@ export function ImportPedidos({ action, date }: { action: (formData: FormData) =
             </div>
 
             <p className="mt-1 text-xs text-neutral-500">
-                Columnas: <b>dirección</b> (obligatoria), referencia/cliente, teléfono, monto a cobrar, notas, latitud, longitud (las últimas opcionales — si faltan coordenadas se ubican solas).
+                Columnas: <b>dirección</b> (obligatoria), referencia/cliente, teléfono{collections ? ", monto a cobrar" : ""}, notas, latitud, longitud (las últimas opcionales — si faltan coordenadas se ubican solas).
             </p>
 
             {fase.paso !== "preview" && fase.paso !== "geocodificando" && (

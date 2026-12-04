@@ -24,10 +24,11 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
 
     const sp = await searchParams;
     const date = isIsoDate(sp.fecha) ? sp.fecha : todayIso();
+    const feat = user.features;
     const pool = await poolFor(date, companyId);
     const failed = await failedFor(date, companyId);
     const fleet = await db.select().from(vehicles).where(eq(vehicles.companyId, companyId)).orderBy(vehicles.id);
-    const customers = await customersOf(companyId);
+    const customers = feat.recurring ? await customersOf(companyId) : [];
     // Clientes que ya tienen pedido ese día: no se repiten ni en quick-add ni en recurrentes.
     const yaEnElDia = new Set(
         (await db.select({ customerId: destinations.customerId }).from(destinations)
@@ -60,7 +61,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
                             </button>
                         </form>
                     )}
-                    <ImportPedidos action={importDestinations} date={date} />
+                    <ImportPedidos action={importDestinations} date={date} collections={feat.collections} />
                     <form action={distribute}>
                         <input type="hidden" name="date" value={date} />
                         <button className="btn btn-primary py-1.5" disabled={pool.length === 0}>⇄ Repartir en flota ({pool.length})</button>
@@ -89,22 +90,28 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
                                 <label className="label">Teléfono (WhatsApp)</label>
                                 <input name="phone" className="input" placeholder="70012345" />
                             </div>
-                            <div>
-                                <label className="label">Cobrar al entregar (Bs) <span className="text-neutral-400 normal-case">(opcional)</span></label>
-                                <input name="amount" type="number" min="0" step="0.01" className="input" placeholder="0.00" />
-                            </div>
-                            <div>
-                                <label className="label">Unidades de carga</label>
-                                <input name="demand_units" type="number" min="1" max="1000" defaultValue="1" className="input" />
-                            </div>
-                            <div>
-                                <label className="label">Ventana de entrega <span className="text-neutral-400 normal-case">(opcional)</span></label>
-                                <div className="flex items-center gap-1">
-                                    <input name="window_start" type="time" className="input px-2" />
-                                    <span className="text-xs text-neutral-400">a</span>
-                                    <input name="window_end" type="time" className="input px-2" />
+                            {feat.collections && (
+                                <div>
+                                    <label className="label">Cobrar al entregar (Bs) <span className="text-neutral-400 normal-case">(opcional)</span></label>
+                                    <input name="amount" type="number" min="0" step="0.01" className="input" placeholder="0.00" />
                                 </div>
-                            </div>
+                            )}
+                            {feat.capacity && (
+                                <div>
+                                    <label className="label">Unidades de carga</label>
+                                    <input name="demand_units" type="number" min="1" max="1000" defaultValue="1" className="input" />
+                                </div>
+                            )}
+                            {feat.timeWindows && (
+                                <div>
+                                    <label className="label">Ventana de entrega <span className="text-neutral-400 normal-case">(opcional)</span></label>
+                                    <div className="flex items-center gap-1">
+                                        <input name="window_start" type="time" className="input px-2" />
+                                        <span className="text-xs text-neutral-400">a</span>
+                                        <input name="window_end" type="time" className="input px-2" />
+                                    </div>
+                                </div>
+                            )}
                             <div>
                                 <label className="label">Notas para el chofer <span className="text-neutral-400 normal-case">(opcional)</span></label>
                                 <input name="notes" className="input" placeholder="Bidón retornable · portón azul" />
@@ -157,7 +164,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
                                             <p className="text-xs text-neutral-500">{d.address}{d.phone ? ` · ${d.phone}` : ""}</p>
                                         </div>
                                         <div className="flex flex-wrap items-center gap-2">
-                                            {fleet.length > 0 && (
+                                            {feat.reassignment && fleet.length > 0 && (
                                                 <form action={assignDestination} className="flex items-center gap-1">
                                                     <input type="hidden" name="id" value={d.id} />
                                                     <input type="hidden" name="date" value={date} />

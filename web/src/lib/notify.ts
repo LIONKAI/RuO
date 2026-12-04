@@ -2,6 +2,7 @@ import 'server-only';
 import { eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { companies, type Destination } from '@/db/schema';
+import { resolveFeatures } from '@/lib/features';
 import { trackingUrl } from '@/lib/queries';
 
 /**
@@ -45,8 +46,9 @@ export function payloadFor(evento: NotifyEvent, companyName: string, dest: Desti
 export async function notifyCompany(companyId: string, payloads: NotifyPayload[]) {
     if (payloads.length === 0) return;
     try {
-        const [company] = await db.select({ url: companies.notifyWebhookUrl, name: companies.name }).from(companies).where(eq(companies.id, companyId));
-        if (!company?.url) return;
+        const [company] = await db.select({ url: companies.notifyWebhookUrl, name: companies.name, features: companies.features }).from(companies).where(eq(companies.id, companyId));
+        // Toggle de Config apagado: no se envía nada aunque haya webhook.
+        if (!company?.url || !resolveFeatures(company.features).whatsapp) return;
 
         const body = payloads.map((p) => ({ ...p, empresa: company.name }));
         await fetch(company.url, {

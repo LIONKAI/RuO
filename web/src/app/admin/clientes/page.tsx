@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { customersOf } from "@/lib/customers";
 import { AppShell } from "@/components/AppShell";
@@ -13,6 +14,8 @@ export const instant = false;
 export default async function ClientesPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
     await connection();
     const { user, companyId } = await requireAdmin();
+    if (!user.features.recurring) redirect("/admin");
+    const feat = user.features;
     const sp = await searchParams;
 
     const customers = await customersOf(companyId);
@@ -52,24 +55,32 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
                             <label className="label">Días de reparto <span className="text-neutral-400 normal-case">(vacío = sin recurrencia)</span></label>
                             <WeekdayPicker />
                         </div>
-                        <div className="grid grid-cols-2 gap-3">
+                        {(feat.capacity || feat.collections) && (
+                            <div className="grid grid-cols-2 gap-3">
+                                {feat.capacity && (
+                                    <div>
+                                        <label className="label">Unidades habituales</label>
+                                        <input name="demand_units" type="number" min="1" max="1000" defaultValue="1" className="input" />
+                                    </div>
+                                )}
+                                {feat.collections && (
+                                    <div>
+                                        <label className="label">Cobro habitual (Bs)</label>
+                                        <input name="amount" type="number" min="0" step="0.01" className="input" placeholder="0.00" />
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                        {feat.timeWindows && (
                             <div>
-                                <label className="label">Unidades habituales</label>
-                                <input name="demand_units" type="number" min="1" max="1000" defaultValue="1" className="input" />
+                                <label className="label">Ventana de entrega <span className="text-neutral-400 normal-case">(opcional)</span></label>
+                                <div className="flex items-center gap-1">
+                                    <input name="window_start" type="time" className="input px-2" />
+                                    <span className="text-xs text-neutral-400">a</span>
+                                    <input name="window_end" type="time" className="input px-2" />
+                                </div>
                             </div>
-                            <div>
-                                <label className="label">Cobro habitual (Bs)</label>
-                                <input name="amount" type="number" min="0" step="0.01" className="input" placeholder="0.00" />
-                            </div>
-                        </div>
-                        <div>
-                            <label className="label">Ventana de entrega <span className="text-neutral-400 normal-case">(opcional)</span></label>
-                            <div className="flex items-center gap-1">
-                                <input name="window_start" type="time" className="input px-2" />
-                                <span className="text-xs text-neutral-400">a</span>
-                                <input name="window_end" type="time" className="input px-2" />
-                            </div>
-                        </div>
+                        )}
                         <div>
                             <label className="label">Notas <span className="text-neutral-400 normal-case">(opcional)</span></label>
                             <input name="notes" className="input" placeholder="Bidón retornable · timbre roto, tocar fuerte" />

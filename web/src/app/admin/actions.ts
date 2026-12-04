@@ -140,22 +140,24 @@ export async function importDestinations(formData: FormData) {
     redirect(target);
 }
 
-/** Monto, demanda, ventana y notas leídos del formulario de pedido (compartido entre crear y editar). */
-const orderDetails = (formData: FormData) => {
+/** Monto, demanda, ventana y notas leídos del formulario de pedido (compartido entre crear y editar).
+ *  Si el campo ni siquiera viene en el form (función desactivada en Config),
+ *  se conserva el valor existente en vez de pisarlo con null. */
+const orderDetails = (formData: FormData, existing?: { amountToCollect: string | null; demandUnits: number; windowStart: string | null; windowEnd: string | null; notes: string | null }) => {
+    const absent = (key: string) => formData.get(key) === null;
+    const keep = <T>(key: string, prev: T, fallback: T) => (absent(key) && existing ? prev : fallback);
     const amount = Number(formData.get('amount'));
-    const amountToCollect = Number.isFinite(amount) && amount > 0 ? String(Math.min(amount, 999999)) : null;
     const demandRaw = Number(formData.get('demand_units'));
-    const demandUnits = Number.isFinite(demandRaw) && demandRaw >= 1 ? Math.min(Math.round(demandRaw), 1000) : 1;
     const hhmm = (v: FormDataEntryValue | null) => {
         const str = String(v ?? '').trim();
         return /^([01]\d|2[0-3]):[0-5]\d$/.test(str) ? str : null;
     };
     return {
-        amountToCollect,
-        demandUnits,
-        windowStart: hhmm(formData.get('window_start')),
-        windowEnd: hhmm(formData.get('window_end')),
-        notes: text(formData, 'notes', 300) || null,
+        amountToCollect: keep('amount', existing?.amountToCollect ?? null, Number.isFinite(amount) && amount > 0 ? String(Math.min(amount, 999999)) : null),
+        demandUnits: keep('demand_units', existing?.demandUnits ?? 1, Number.isFinite(demandRaw) && demandRaw >= 1 ? Math.min(Math.round(demandRaw), 1000) : 1),
+        windowStart: keep('window_start', existing?.windowStart ?? null, hhmm(formData.get('window_start'))),
+        windowEnd: keep('window_end', existing?.windowEnd ?? null, hhmm(formData.get('window_end'))),
+        notes: keep('notes', existing?.notes ?? null, text(formData, 'notes', 300) || null),
     };
 };
 
@@ -190,7 +192,7 @@ export async function updateDestination(formData: FormData) {
             phone,
             customerId: await customerIdForPhone(companyId, phone),
             ...(coords ?? {}),
-            ...orderDetails(formData),
+            ...orderDetails(formData, existing),
             updatedAt: new Date(),
         }).where(and(eq(destinations.id, id), eq(destinations.companyId, companyId)));
 
@@ -303,10 +305,11 @@ export async function distribute(formData: FormData) {
  * ruta del chofer destino se recalcula sola.
  */
 export async function assignDestination(formData: FormData) {
-    const { companyId } = await requireAdmin();
+    const { user, companyId } = await requireAdmin();
     const date = dateFrom(formData);
     const origin = text(formData, 'origin', 10);
     const back = origin === 'flota' ? `/admin?fecha=${date}` : `/admin/pedidos?fecha=${date}`;
+    if (!user.features.reassignment) redirect(withMessage(back, 'error', 'La reasignación está desactivada en Config.'));
 
     const id = formId(formData, 'id');
     const vehicleId = formId(formData, 'vehicle_id');
@@ -371,8 +374,9 @@ export async function optimizeRoute(formData: FormData) {
     redirect(target);
 }
 
-/** Datos de vehículo leídos del formulario (compartido entre crear y editar). */
-async function vehicleInput(formData: FormData, companyId: string) {
+/** Datos de vehículo leídos del formulario (compartido entre crear y editar).
+ *  Si `capacity_units` no viene en el form (función desactivada), conserva el existente. */
+async function vehicleInput(formData: FormData, companyId: string, existing?: { capacityUnits: number | null }) {
     const name = text(formData, 'name', 80);
     const plate = text(formData, 'plate', 20).toUpperCase();
     const fuel = Number(formData.get('fuel_liters_per_km'));
@@ -380,7 +384,9 @@ async function vehicleInput(formData: FormData, companyId: string) {
     if (!name || !plate) throw new RoutingServiceError('Nombre y placa son obligatorios.');
 
     const capacityRaw = Number(formData.get('capacity_units'));
-    const capacityUnits = Number.isFinite(capacityRaw) && capacityRaw > 0 ? Math.min(Math.round(capacityRaw), 10000) : null;
+    const capacityUnits = formData.get('capacity_units') === null && existing
+        ? existing.capacityUnits
+        : Number.isFinite(capacityRaw) && capacityRaw > 0 ? Math.min(Math.round(capacityRaw), 10000) : null;
 
     let driverId: string | null = null;
     const driverIdRaw = text(formData, 'driver_id', 40) || null;
@@ -462,7 +468,7 @@ export async function updateVehicle(formData: FormData) {
 
     let target = `/admin/vehiculos/${id}`;
     try {
-        const input = await vehicleInput(formData, companyId);
+        const input = await vehicleInput(formData, companyId, existing);
         const depot = await resolveDepot(formData, input.depotAddress);
 
         await db.update(vehicles).set({

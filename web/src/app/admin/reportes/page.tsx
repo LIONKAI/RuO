@@ -90,7 +90,7 @@ export default async function ReportesPage({ searchParams }: { searchParams: Pro
                 <Stat label="Pedidos" value={Number(totales.total)} />
                 <Stat label="Efectividad" value={`${efectividad}%`} color={efectividad >= 90 ? "text-done" : efectividad >= 75 ? "text-ruo-600" : "text-alert"} />
                 <Stat label="Fallidos" value={Number(totales.fallidos)} color={Number(totales.fallidos) > 0 ? "text-alert" : ""} />
-                <Stat label="Cobrado" value={`Bs ${Number(totales.cobrado).toFixed(2)}`} color="text-done" />
+                {user.features.collections && <Stat label="Cobrado" value={`Bs ${Number(totales.cobrado).toFixed(2)}`} color="text-done" />}
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
@@ -107,7 +107,7 @@ export default async function ReportesPage({ searchParams }: { searchParams: Pro
                                         <span className={`tag ${ef >= 90 ? "tag-done" : ef >= 75 ? "" : "tag-alert"}`}>{ef}% efectivo</span>
                                     </div>
                                     <p className="text-xs text-neutral-500">
-                                        {Number(c.completados)}/{Number(c.total)} entregas · {Number(c.fallidos)} fallos · {Number(c.km).toFixed(1)} km · Bs {Number(c.cobrado).toFixed(2)} cobrados
+                                        {Number(c.completados)}/{Number(c.total)} entregas · {Number(c.fallidos)} fallos · {Number(c.km).toFixed(1)} km{user.features.collections ? ` · Bs ${Number(c.cobrado).toFixed(2)} cobrados` : ""}
                                     </p>
                                 </div>
                             );

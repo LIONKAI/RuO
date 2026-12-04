@@ -2,6 +2,7 @@ import { createBrowserClient, createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 import type { UserRole } from './domain';
+import { resolveFeatures, type Features } from './features';
 
 const url = () => process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const anonKey = () => process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -45,6 +46,8 @@ export interface SessionUser {
     companyId: string | null;
     companyName: string | null;
     companyActive: boolean;
+    /** Funciones opcionales activas en la empresa (todas on por defecto). */
+    features: Features;
 }
 
 /** Usuario actual + perfil (rol). null si no hay sesión.
@@ -66,7 +69,7 @@ export async function currentUser(): Promise<SessionUser | null> {
 
     const { data: profile } = await supabase
         .from('profiles')
-        .select('name, role, company_id, companies(name, active)')
+        .select('name, role, company_id, companies(name, active, features)')
         .eq('id', user.id)
         .single();
 
@@ -80,5 +83,6 @@ export async function currentUser(): Promise<SessionUser | null> {
         companyId: profile?.company_id ?? null,
         companyName: company?.name ?? null,
         companyActive: company?.active ?? true,
+        features: resolveFeatures(company?.features as Record<string, boolean> | null),
     };
 }

@@ -46,7 +46,7 @@ function SubmitButton({ className, children }: { className: string; children: Re
  * Formulario de prueba de entrega: foto, firma en canvas, receptor, nota y GPS.
  * Captura la posición del chofer al abrir el formulario.
  */
-export function PodForm({ destinationId, workdayId, amountToCollect = null, reference = "" }: { destinationId: number; workdayId: number; amountToCollect?: number | null; reference?: string }) {
+export function PodForm({ destinationId, workdayId, amountToCollect = null, reference = "", evidence = true }: { destinationId: number; workdayId: number; amountToCollect?: number | null; reference?: string; evidence?: boolean }) {
     const router = useRouter();
     const [localPending, setLocalPending] = useState(false);
     const [open, setOpen] = useState<"complete" | "fail" | null>(null);
@@ -184,10 +184,12 @@ export function PodForm({ destinationId, workdayId, amountToCollect = null, refe
                     <input type="hidden" name="latitude" value={coords?.lat ?? ""} />
                     <input type="hidden" name="longitude" value={coords?.lng ?? ""} />
 
-                    <div>
-                        <label className="label">Foto de entrega</label>
-                        <input name="photo" type="file" accept="image/*" capture="environment" className="input py-1.5 text-xs" />
-                    </div>
+                    {evidence && (
+                        <div>
+                            <label className="label">Foto de entrega</label>
+                            <input name="photo" type="file" accept="image/*" capture="environment" className="input py-1.5 text-xs" />
+                        </div>
+                    )}
                     {amountToCollect != null && amountToCollect > 0 && (
                         <div className="border border-ruo-200 bg-white p-3">
                             <label className="label">Cobranza · Bs {amountToCollect.toFixed(2)}</label>
@@ -202,10 +204,13 @@ export function PodForm({ destinationId, workdayId, amountToCollect = null, refe
                             </div>
                         </div>
                     )}
-                    <div>
-                        <label className="label">Recibió</label>
-                        <input name="recipient_name" maxLength={120} className="input" placeholder="Nombre de quien recibe" />
-                    </div>
+                    {evidence && (
+                        <div>
+                            <label className="label">Recibió</label>
+                            <input name="recipient_name" maxLength={120} className="input" placeholder="Nombre de quien recibe" />
+                        </div>
+                    )}
+                    {evidence && (
                     <div>
                         <label className="label">Firma <span className="text-neutral-400 normal-case">(dibuja aquí)</span></label>
                         <canvas
@@ -221,6 +226,7 @@ export function PodForm({ destinationId, workdayId, amountToCollect = null, refe
                         />
                         <button type="button" onClick={clearSignature} className="mt-1 text-xs text-neutral-500 underline">Limpiar firma</button>
                     </div>
+                    )}
                     <div>
                         <label className="label">Nota <span className="text-neutral-400 normal-case">(opcional)</span></label>
                         <input name="pod_note" maxLength={500} className="input" placeholder="Dejado en portería…" />

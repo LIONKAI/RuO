@@ -27,6 +27,7 @@ export default async function DriverPage({ searchParams }: { searchParams: Promi
     const sp = await searchParams;
     const date = todayIso();
 
+    const feat = user.features;
     const [vehicle] = await db.select().from(vehicles).where(eq(vehicles.driverId, user.id));
     const workday = vehicle ? await workdayFor(vehicle.id, date, vehicle.companyId) : null;
     const dests = workday ? await destinationsOf(workday.id) : [];
@@ -48,7 +49,7 @@ export default async function DriverPage({ searchParams }: { searchParams: Promi
                 </div>
                 <div className="flex items-center gap-2">
                     {workday && <span className={`tag ${workday.status === WorkdayStatus.Completed ? "tag-done" : workday.status === WorkdayStatus.InProgress ? "tag-accent" : "tag-outline"}`}>{workdayStatusLabel[workday.status as WorkdayStatus]}</span>}
-                    {workday && workday.status === WorkdayStatus.InProgress && <GpsReporter workdayId={workday.id} />}
+                    {feat.liveGps && workday && workday.status === WorkdayStatus.InProgress && <GpsReporter workdayId={workday.id} />}
                 </div>
             </div>
 
@@ -72,10 +73,10 @@ export default async function DriverPage({ searchParams }: { searchParams: Promi
                                             <div>
                                                 <p className="text-sm font-semibold">{d.reference}</p>
                                                 <p className="text-xs text-neutral-500">{d.address}{d.phone ? ` · 📞 ${d.phone}` : ""}</p>
-                                                {d.amountToCollect && Number(d.amountToCollect) > 0 && (
+                                                {feat.collections && d.amountToCollect && Number(d.amountToCollect) > 0 && (
                                                     <p className="mt-0.5 text-xs font-bold text-ruo-700">Cobrar Bs {Number(d.amountToCollect).toFixed(2)}</p>
                                                 )}
-                                                {d.windowStart && (
+                                                {feat.timeWindows && d.windowStart && (
                                                     <p className="mt-0.5 text-xs font-semibold text-neutral-600">🕐 Entregar {d.windowStart}{d.windowEnd ? `–${d.windowEnd}` : ""}</p>
                                                 )}
                                                 {d.notes && d.status === DestinationStatus.Pending && (
@@ -99,7 +100,7 @@ export default async function DriverPage({ searchParams }: { searchParams: Promi
                                         </details>
                                     )}
                                     {d.id === active?.id && workday.status === WorkdayStatus.InProgress && (
-                                        <PodForm destinationId={d.id} workdayId={workday.id} amountToCollect={d.amountToCollect ? Number(d.amountToCollect) : null} reference={d.reference} />
+                                        <PodForm destinationId={d.id} workdayId={workday.id} amountToCollect={feat.collections && d.amountToCollect ? Number(d.amountToCollect) : null} reference={d.reference} evidence={feat.evidence} />
                                     )}
                                     {d.status === DestinationStatus.Failed && d.failureReason && (
                                         <p className="text-xs text-alert">Motivo: {d.failureReason}</p>

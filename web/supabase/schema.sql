@@ -15,6 +15,8 @@ create table if not exists public.companies (
     monthly_price numeric(8, 2) not null default 300,
     notes text,
     notify_webhook_url text,
+    -- Funciones opcionales por empresa ({} = todas habilitadas).
+    features jsonb not null default '{}',
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now()
 );

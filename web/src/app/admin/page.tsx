@@ -5,7 +5,8 @@ import { db } from "@/db";
 import { destinations, vehicles, workdays } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { AppShell } from "@/components/AppShell";
-import { RouteMap, type MapStop } from "@/components/MapLoader";
+import { RouteMap } from "@/components/MapLoader";
+import { LiveFleetMap } from "@/components/LiveFleetMap";
 import { optimizeRoute, assignDestination } from "./actions";
 import { DestinationStatus, WorkdayStatus, formatTime, isIsoDate, todayIso, workdayStatusLabel } from "@/lib/domain";
 
@@ -25,9 +26,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
         ? await db.select().from(destinations).where(sql`${destinations.workdayId} in (${sql.join(days.map((d) => sql`${d.id}`), sql`, `)})`).orderBy(destinations.position)
         : [];
 
-    const liveStops: MapStop[] = days
-        .filter((d) => d.lastLatitude != null)
-        .map((d) => ({ latitude: d.lastLatitude!, longitude: d.lastLongitude!, status: "pending" as const, label: `Vehículo ${d.vehicleId}` }));
+    const feat = user.features;
     const geometries = allDests.flatMap((d) => (d.legGeometry as [number, number][] | null) ?? []);
 
     return (
@@ -75,7 +74,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
                                         <div className="h-[4px] bg-neutral-100"><div className="h-full bg-ruo-600" style={{ width: `${(done / dests.length) * 100}%` }} /></div>
                                     </div>
                                 )}
-                                {day?.lastLatitude != null && (
+                                {feat.liveGps && day?.lastLatitude != null && (
                                     <p className="text-xs text-neutral-500">Última posición: {day.lastPositionAt ? formatTime(day.lastPositionAt) : "—"}</p>
                                 )}
                                 {day && dests.some((d) => d.status === DestinationStatus.Pending) && (
@@ -85,7 +84,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
                                         <button className="btn btn-secondary py-1 text-xs">Reoptimizar ruta</button>
                                     </form>
                                 )}
-                                {pendingDests.length > 0 && otherVehicles.length > 0 && (
+                                {feat.reassignment && pendingDests.length > 0 && otherVehicles.length > 0 && (
                                     <details className="mt-3">
                                         <summary className="cursor-pointer text-xs font-semibold text-neutral-500 select-none">
                                             ⇄ Reasignar paradas ({pendingDests.length} pendientes)
@@ -120,12 +119,9 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
                         </div>
                     )}
                 </div>
-                <RouteMap
-                    stops={liveStops}
-                    geometry={geometries.length ? geometries : null}
-                    height={520}
-                    mobileHeight={300}
-                />
+                {feat.liveGps
+                    ? <LiveFleetMap geometry={geometries.length ? geometries : null} height={520} mobileHeight={300} />
+                    : <RouteMap stops={[]} geometry={geometries.length ? geometries : null} height={520} mobileHeight={300} />}
             </div>
         </AppShell>
     );

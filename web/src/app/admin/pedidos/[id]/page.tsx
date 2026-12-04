@@ -14,6 +14,7 @@ export const instant = false;
 export default async function EditarPedidoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
     await connection();
     const { user, companyId } = await requireAdmin();
+    const feat = user.features;
     const { id } = await params;
     const sp = await searchParams;
 
@@ -54,22 +55,28 @@ export default async function EditarPedidoPage({ params, searchParams }: { param
                         <label className="label">Teléfono (WhatsApp)</label>
                         <input name="phone" className="input" defaultValue={pedido.phone ?? ""} />
                     </div>
-                    <div>
-                        <label className="label">Cobrar al entregar (Bs) <span className="text-neutral-400 normal-case">(opcional)</span></label>
-                        <input name="amount" type="number" min="0" step="0.01" className="input" defaultValue={pedido.amountToCollect ?? ""} placeholder="0.00" />
-                    </div>
-                    <div>
-                        <label className="label">Unidades de carga</label>
-                        <input name="demand_units" type="number" min="1" max="1000" defaultValue={pedido.demandUnits} className="input" />
-                    </div>
-                    <div>
-                        <label className="label">Ventana de entrega <span className="text-neutral-400 normal-case">(opcional)</span></label>
-                        <div className="flex items-center gap-1">
-                            <input name="window_start" type="time" className="input px-2" defaultValue={pedido.windowStart ?? ""} />
-                            <span className="text-xs text-neutral-400">a</span>
-                            <input name="window_end" type="time" className="input px-2" defaultValue={pedido.windowEnd ?? ""} />
+                    {feat.collections && (
+                        <div>
+                            <label className="label">Cobrar al entregar (Bs) <span className="text-neutral-400 normal-case">(opcional)</span></label>
+                            <input name="amount" type="number" min="0" step="0.01" className="input" defaultValue={pedido.amountToCollect ?? ""} placeholder="0.00" />
                         </div>
-                    </div>
+                    )}
+                    {feat.capacity && (
+                        <div>
+                            <label className="label">Unidades de carga</label>
+                            <input name="demand_units" type="number" min="1" max="1000" defaultValue={pedido.demandUnits} className="input" />
+                        </div>
+                    )}
+                    {feat.timeWindows && (
+                        <div>
+                            <label className="label">Ventana de entrega <span className="text-neutral-400 normal-case">(opcional)</span></label>
+                            <div className="flex items-center gap-1">
+                                <input name="window_start" type="time" className="input px-2" defaultValue={pedido.windowStart ?? ""} />
+                                <span className="text-xs text-neutral-400">a</span>
+                                <input name="window_end" type="time" className="input px-2" defaultValue={pedido.windowEnd ?? ""} />
+                            </div>
+                        </div>
+                    )}
                     <div>
                         <label className="label">Notas para el chofer <span className="text-neutral-400 normal-case">(opcional)</span></label>
                         <input name="notes" className="input" defaultValue={pedido.notes ?? ""} placeholder="Bidón retornable · portón azul" />

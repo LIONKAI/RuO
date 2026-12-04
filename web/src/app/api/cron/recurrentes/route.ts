@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { companies } from '@/db/schema';
 import { generateRecurringFor } from '@/lib/customers';
+import { resolveFeatures } from '@/lib/features';
 import { todayIso } from '@/lib/domain';
 
 /**
@@ -19,11 +20,13 @@ export async function GET(request: Request) {
     }
 
     const today = todayIso();
-    const active = await db.select({ id: companies.id, name: companies.name }).from(companies).where(eq(companies.active, true));
+    const active = await db.select({ id: companies.id, name: companies.name, features: companies.features }).from(companies).where(eq(companies.active, true));
 
     let created = 0;
     const errors: string[] = [];
     for (const company of active) {
+        // Empresas con recurrencia apagada no generan pedidos.
+        if (!resolveFeatures(company.features).recurring) continue;
         try {
             created += await generateRecurringFor(today, company.id);
         } catch (error) {

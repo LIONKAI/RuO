@@ -25,12 +25,46 @@
 }
 
 @layer base {
+    html {
+        /* Sin resaltado gris al tocar controles en móvil/PWA. */
+        -webkit-tap-highlight-color: transparent;
+    }
+
     body {
         @apply bg-slate-50 font-sans text-slate-800 antialiased;
         background-image:
             linear-gradient(to right, rgb(13 148 136 / 0.09) 1px, transparent 1px),
             linear-gradient(to bottom, rgb(13 148 136 / 0.09) 1px, transparent 1px);
         background-size: 32px 32px;
+        /* Caret oculto por defecto: solo se ve dentro de campos de texto.
+           Así ni un tap accidental ni la "navegación por cursor" (F7)
+           dibujan un cursor de escritura donde no se puede escribir. */
+        caret-color: transparent;
+    }
+
+    input,
+    textarea,
+    [contenteditable="true"] {
+        caret-color: auto;
+    }
+
+    /* La UI se comporta como app, no como documento: los controles no son
+       seleccionables ni muestran el caret de texto al tocarlos (Chrome
+       móvil/Edge mostraba un cursor "para escribir" al pulsar botones y
+       tarjetas). El caret real sigue visible en campos de texto. */
+    button,
+    a,
+    summary,
+    select,
+    .btn,
+    .tag,
+    nav,
+    label,
+    .label {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        caret-color: transparent;
     }
 }
 

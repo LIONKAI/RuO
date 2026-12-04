@@ -78,7 +78,8 @@ export async function failDestination(formData: FormData) {
 
 /** Guarda la posición GPS del chofer, solo en la jornada en curso de su propio vehículo. */
 export async function reportPosition(formData: FormData): Promise<{ ok: boolean }> {
-    const { vehicle } = await requireDriver();
+    const { user, vehicle } = await requireDriver();
+    if (!user.features.liveGps) return { ok: false };
     const workdayId = formId(formData, 'workday_id');
     const latitude = Number(formData.get('latitude'));
     const longitude = Number(formData.get('longitude'));

@@ -11,6 +11,7 @@ export const companies = pgTable('companies', {
     monthlyPrice: numeric('monthly_price', { precision: 8, scale: 2 }).notNull().default('300'),
     notes: text('notes'),
     notifyWebhookUrl: text('notify_webhook_url'),
+    features: jsonb('features').$type<Record<string, boolean>>().notNull().default({}),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });

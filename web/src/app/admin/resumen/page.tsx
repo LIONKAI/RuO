@@ -63,8 +63,9 @@ export default async function ResumenPage({ searchParams }: { searchParams: Prom
                     ["Pendientes", totals.pending, "text-neutral-500"],
                     ["Kilómetros", `${totals.km.toFixed(1)} km`, "text-ruo-600"],
                     ["Combustible", `${totals.fuel.toFixed(1)} L`, "text-ruo-600"],
-                    ["Cobrado", `Bs ${totals.cobrado.toFixed(2)}`, "text-done"],
-                    ["Por cobrar", `Bs ${totals.porCobrar.toFixed(2)}`, "text-alert"],
+                    ...(user.features.collections
+                        ? [["Cobrado", `Bs ${totals.cobrado.toFixed(2)}`, "text-done"], ["Por cobrar", `Bs ${totals.porCobrar.toFixed(2)}`, "text-alert"]]
+                        : []),
                 ].map(([label, value, color]) => (
                     <div key={label as string} className="corners border border-neutral-200 bg-white p-4">
                         <p className="eyebrow mb-1">{label}</p>
@@ -80,7 +81,7 @@ export default async function ResumenPage({ searchParams }: { searchParams: Prom
                             <p className="font-display text-lg font-bold uppercase">{vehicle?.name ?? `Vehículo ${day.vehicleId}`}</p>
                             <p className="text-sm text-neutral-500">
                                 {day.totalKm ? `${day.totalKm} km · ${day.estimatedFuelLiters} L` : "en curso"}
-                                {(() => {
+                                {user.features.collections && (() => {
                                     const caja = dests.reduce((sum, d) => sum + (d.collectionStatus === "collected" ? Number(d.amountToCollect ?? 0) : 0), 0);
                                     return caja > 0 ? ` · caja Bs ${caja.toFixed(2)}` : "";
                                 })()}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { MapContainer, Marker, Polyline, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -9,10 +9,20 @@ export interface MapStop {
     latitude: number;
     longitude: number;
     label?: string;
-    status?: "pending" | "completed" | "failed" | "depot";
+    status?: "pending" | "completed" | "failed" | "depot" | "live" | "stale";
 }
 
 const markerIcon = (stop: MapStop, index: number) => {
+    // Conductor en movimiento (live = señal fresca, stale = reporta viejo).
+    if (stop.status === "live" || stop.status === "stale") {
+        const bg = stop.status === "live" ? "#0d9488" : "#9ca3af";
+        return L.divIcon({
+            className: "",
+            html: `<div style="width:30px;height:30px;display:flex;align-items:center;justify-content:center;background:${bg};border:2px solid #fff;color:#fff;font-size:14px;border-radius:50%;box-shadow:0 0 0 4px ${bg}44,0 1px 4px rgba(0,0,0,.4);">🚚</div>`,
+            iconSize: [30, 30],
+            iconAnchor: [15, 15],
+        });
+    }
     const color = stop.status === "completed" ? "#27ae60"
         : stop.status === "failed" ? "#e67e22"
         : stop.status === "depot" ? "#1e3a5f"
@@ -28,8 +38,12 @@ const markerIcon = (stop: MapStop, index: number) => {
 
 function FitBounds({ points }: { points: [number, number][] }) {
     const map = useMap();
+    const fitted = useRef(false);
     useEffect(() => {
-        if (points.length > 0) {
+        // Solo el primer encuadre: si luego los puntos se mueven (GPS en vivo
+        // por polling), no se le quita el control del zoom/pan al usuario.
+        if (!fitted.current && points.length > 0) {
+            fitted.current = true;
             map.fitBounds(L.latLngBounds(points), { padding: [30, 30] });
         }
     }, [map, points]);

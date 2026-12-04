@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { and, desc, eq, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { customers, destinations, vehicles, workdays } from "@/db/schema";
@@ -29,6 +29,8 @@ function historyWhere(customerId: number, phone: string | null) {
 export default async function ClienteDetallePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
     await connection();
     const { user, companyId } = await requireAdmin();
+    if (!user.features.recurring) redirect("/admin");
+    const feat = user.features;
     const { id } = await params;
     const sp = await searchParams;
 
@@ -102,24 +104,32 @@ export default async function ClienteDetallePage({ params, searchParams }: { par
                                 <label className="label">Días de reparto <span className="text-neutral-400 normal-case">(vacío = sin recurrencia)</span></label>
                                 <WeekdayPicker selected={customer.weekdays} />
                             </div>
-                            <div className="grid grid-cols-2 gap-3">
+                            {(feat.capacity || feat.collections) && (
+                                <div className="grid grid-cols-2 gap-3">
+                                    {feat.capacity && (
+                                        <div>
+                                            <label className="label">Unidades habituales</label>
+                                            <input name="demand_units" type="number" min="1" max="1000" defaultValue={customer.demandUnits} className="input" />
+                                        </div>
+                                    )}
+                                    {feat.collections && (
+                                        <div>
+                                            <label className="label">Cobro habitual (Bs)</label>
+                                            <input name="amount" type="number" min="0" step="0.01" className="input" defaultValue={customer.amountToCollect ?? ""} placeholder="0.00" />
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                            {feat.timeWindows && (
                                 <div>
-                                    <label className="label">Unidades habituales</label>
-                                    <input name="demand_units" type="number" min="1" max="1000" defaultValue={customer.demandUnits} className="input" />
+                                    <label className="label">Ventana de entrega <span className="text-neutral-400 normal-case">(opcional)</span></label>
+                                    <div className="flex items-center gap-1">
+                                        <input name="window_start" type="time" className="input px-2" defaultValue={customer.windowStart ?? ""} />
+                                        <span className="text-xs text-neutral-400">a</span>
+                                        <input name="window_end" type="time" className="input px-2" defaultValue={customer.windowEnd ?? ""} />
+                                    </div>
                                 </div>
-                                <div>
-                                    <label className="label">Cobro habitual (Bs)</label>
-                                    <input name="amount" type="number" min="0" step="0.01" className="input" defaultValue={customer.amountToCollect ?? ""} placeholder="0.00" />
-                                </div>
-                            </div>
-                            <div>
-                                <label className="label">Ventana de entrega <span className="text-neutral-400 normal-case">(opcional)</span></label>
-                                <div className="flex items-center gap-1">
-                                    <input name="window_start" type="time" className="input px-2" defaultValue={customer.windowStart ?? ""} />
-                                    <span className="text-xs text-neutral-400">a</span>
-                                    <input name="window_end" type="time" className="input px-2" defaultValue={customer.windowEnd ?? ""} />
-                                </div>
-                            </div>
+                            )}
                             <div>
                                 <label className="label">Notas <span className="text-neutral-400 normal-case">(opcional)</span></label>
                                 <input name="notes" className="input" defaultValue={customer.notes ?? ""} />

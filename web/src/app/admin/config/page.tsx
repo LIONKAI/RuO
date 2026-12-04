@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { companies } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { regenerateApiKey } from "@/lib/companies";
+import { FEATURES, resolveFeatures, type FeatureKey } from "@/lib/features";
 import { AppShell } from "@/components/AppShell";
 
 export const instant = false;
@@ -18,6 +19,19 @@ async function regenerateKey() {
     await regenerateApiKey(companyId);
     revalidatePath(back);
     redirect(`${back}?ok=${encodeURIComponent("Clave regenerada. Actualiza el bot de WhatsApp con la nueva.")}`);
+}
+
+async function saveFeatures(formData: FormData) {
+    "use server";
+    const { companyId } = await requireAdmin();
+    const features = Object.fromEntries(
+        (Object.keys(FEATURES) as FeatureKey[]).map((key) => [key, formData.get(`feat_${key}`) === "on"]),
+    );
+    await db.update(companies).set({ features, updatedAt: new Date() }).where(eq(companies.id, companyId));
+    // Los flags viven en la sesión (SessionUser): revalidar todo el árbol
+    // para que nav, páginas y acciones vean el cambio enseguida.
+    revalidatePath("/", "layout");
+    redirect(`${back}?ok=${encodeURIComponent("Funciones actualizadas.")}`);
 }
 
 async function saveWebhook(formData: FormData) {
@@ -37,6 +51,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
     const sp = await searchParams;
 
     const [company] = await db.select().from(companies).where(eq(companies.id, companyId));
+    const features = resolveFeatures(company?.features);
 
     return (
         <AppShell user={user} section="admin">
@@ -51,6 +66,25 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                     <p className="text-xs text-neutral-500">Los datos operativos (pedidos, vehículos, choferes) son privados de tu empresa.</p>
                 </div>
 
+                <div className="corners border border-neutral-200 bg-white p-5">
+                    <h2 className="mb-1 font-display text-lg font-bold uppercase">Funciones de la plataforma</h2>
+                    <p className="mb-3 text-xs text-neutral-500">
+                        Activa solo lo que tu operación usa. Lo desactivado desaparece de las pantallas del admin y del chofer.
+                    </p>
+                    <form action={saveFeatures} className="flex flex-col gap-2">
+                        {(Object.keys(FEATURES) as FeatureKey[]).map((key) => (
+                            <label key={key} className="flex cursor-pointer items-start gap-2 rounded-xl border border-neutral-100 px-3 py-2 hover:bg-neutral-50 has-checked:border-ruo-200 has-checked:bg-ruo-50">
+                                <input type="checkbox" name={`feat_${key}`} defaultChecked={features[key]} className="mt-0.5 accent-ruo-600" />
+                                <span>
+                                    <span className="block text-sm font-semibold">{FEATURES[key].label}</span>
+                                    <span className="block text-xs text-neutral-500">{FEATURES[key].description}</span>
+                                </span>
+                            </label>
+                        ))}
+                        <button className="btn btn-primary mt-1 self-start px-4 py-2 text-xs">Guardar funciones</button>
+                    </form>
+                </div>
+
                 <div className="corners corners-accent border border-neutral-200 bg-white p-5">
                     <h2 className="mb-1 font-display text-lg font-bold uppercase">API key del bot</h2>
                     <p className="mb-3 text-xs text-neutral-500">
@@ -63,6 +97,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                     </form>
                 </div>
 
+                {features.whatsapp && (
                 <div className="corners border border-neutral-200 bg-white p-5">
                     <h2 className="mb-1 font-display text-lg font-bold uppercase">Notificaciones WhatsApp automáticas</h2>
                     <p className="mb-3 text-xs text-neutral-500">
@@ -84,6 +119,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                         ? <p className="mt-2 text-xs text-done">✓ Activo — los clientes reciben aviso automático.</p>
                         : <p className="mt-2 text-xs text-neutral-400">Sin configurar — los avisos se envían manual desde Pedidos.</p>}
                 </div>
+                )}
             </div>
         </AppShell>
     );

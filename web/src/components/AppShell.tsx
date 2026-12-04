@@ -14,7 +14,7 @@ async function logout() {
 const adminNav = [
     ["/admin", "Flota"],
     ["/admin/pedidos", "Pedidos"],
-    ["/admin/clientes", "Clientes"],
+    ["/admin/clientes", "Clientes", "recurring"],
     ["/admin/vehiculos", "Vehículos"],
     ["/admin/choferes", "Choferes"],
     ["/admin/resumen", "Resumen"],
@@ -27,7 +27,9 @@ const driverNav = [["/chofer", "Mi ruta"]] as const;
 const plataformaNav = [["/plataforma", "Empresas"]] as const;
 
 export function AppShell({ user, section, children }: { user: SessionUser; section: "admin" | "chofer" | "plataforma"; children: React.ReactNode }) {
-    const nav = section === "admin" ? adminNav : section === "plataforma" ? plataformaNav : driverNav;
+    // Las secciones ligadas a una función opcional desaparecen si está apagada.
+    const nav = (section === "admin" ? adminNav : section === "plataforma" ? plataformaNav : driverNav)
+        .filter((item) => !item[2] || user.features[item[2] as keyof typeof user.features]);
     const showMobileNav = nav.length > 1;
 
     return (
