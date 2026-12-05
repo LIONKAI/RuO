@@ -149,6 +149,7 @@ export default async function VehiculosPage({ searchParams }: { searchParams: Pr
                             <div>
                                 <label className="label">Nombre</label>
                                 <input name="name" required className="input" placeholder="Juan Pérez" />
+                                            <input name="phone" type="tel" className="input py-1.5" placeholder="Teléfono" />
                             </div>
                             <div>
                                 <label className="label">Correo</label>
@@ -181,7 +182,11 @@ export default async function VehiculosPage({ searchParams }: { searchParams: Pr
                                             <label className="label">Nombre</label>
                                             <input name="name" required defaultValue={p.name} className="input py-1.5" />
                                         </div>
-                                        <button className="btn btn-secondary px-3 py-1.5 text-xs">Renombrar</button>
+                                        <div className="flex-1">
+                                            <label className="label">Teléfono</label>
+                                            <input name="phone" type="tel" defaultValue={p.phone ?? ""} className="input py-1.5" placeholder="70000000" />
+                                        </div>
+                                        <button className="btn btn-secondary px-3 py-1.5 text-xs">Guardar</button>
                                     </form>
                                     <form action={resetPasswordAction} className="flex flex-wrap items-end gap-2">
                                         <input type="hidden" name="id" value={p.id} />

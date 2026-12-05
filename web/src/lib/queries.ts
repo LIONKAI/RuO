@@ -1,12 +1,12 @@
 import 'server-only';
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, isNull, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { destinations, vehicles, workdays } from '@/db/schema';
 import { planRoute, RoutingServiceError, type PlannedStop } from '@/lib/services/osrm';
 import { pickMinimalFleet, rebalanceCapacities, splitPool } from '@/lib/services/fleet';
 import { fitsCapacity } from '@/lib/services/recurrence';
 import { withDbRetry } from '@/lib/retry';
-import { DestinationStatus, WorkdayStatus, todayIso, type Coordinates } from '@/lib/domain';
+import { DestinationStatus, WorkdayStatus, aggregateRhythm, horaBolivia, todayIso, type Coordinates } from '@/lib/domain';
 import type { Destination, Vehicle, Workday } from '@/db/schema';
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -287,3 +287,23 @@ export async function destinationByToken(token: string) {
 export const trackingUrl = (token: string, base: string) => `${base}/seguimiento/${token}`;
 
 export { todayIso };
+
+/**
+ * Ritmo de entregas para el comparador de jornada: consulta las entregas de
+ * los últimos 14 días y las agrega con aggregateRhythm.
+ */
+export async function deliveryRhythm(companyId: string, date: string): Promise<{ dia: number[]; tipico: number[]; horaActual: number | null }> {
+    const desde = new Date(Date.now() - 14 * 86_400_000);
+    const rows = await db.select({ at: destinations.completedAt, date: workdays.date })
+        .from(destinations)
+        .innerJoin(workdays, eq(destinations.workdayId, workdays.id))
+        .where(and(
+            eq(destinations.companyId, companyId),
+            eq(destinations.status, DestinationStatus.Completed),
+            gte(destinations.completedAt, desde),
+        ));
+
+    const { dia, tipico } = aggregateRhythm(rows, date);
+    const horaActual = date === todayIso() ? horaBolivia(new Date()) : null;
+    return { dia, tipico, horaActual };
+}

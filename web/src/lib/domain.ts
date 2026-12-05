@@ -120,3 +120,37 @@ export const formatTime = (value: Date | string | number): string =>
 /** Fecha y hora local de la operación. */
 export const formatDateTime = (value: Date | string | number): string =>
     new Date(value).toLocaleString('es-BO', { timeZone: APP_TIME_ZONE });
+
+/** Hora Bolivia (UTC-4, sin horario de verano) de una marca de tiempo UTC. */
+export const horaBolivia = (at: Date) => (at.getUTCHours() - 4 + 24) % 24;
+
+/**
+ * Agregación pura del ritmo de entregas: el día consultado por hora y el
+ * promedio por hora de los demás días operados (los que tuvieron al menos una
+ * entrega). Exportada para pruebas; la consulta SQL queda en deliveryRhythm.
+ */
+export function aggregateRhythm(rows: { at: Date | null; date: string }[], date: string): { dia: number[]; tipico: number[] } {
+    const dia = new Array<number>(24).fill(0);
+    const porDia = new Map<string, number[]>();
+    for (const row of rows) {
+        if (!row.at) continue;
+        const hora = horaBolivia(row.at);
+        if (row.date === date) {
+            dia[hora] += 1;
+        } else {
+            const arr = porDia.get(row.date) ?? new Array<number>(24).fill(0);
+            arr[hora] += 1;
+            porDia.set(row.date, arr);
+        }
+    }
+
+    const tipico = new Array<number>(24).fill(0);
+    const diasOperados = porDia.size;
+    if (diasOperados > 0) {
+        for (const arr of porDia.values()) {
+            for (let h = 0; h < 24; h += 1) tipico[h] += arr[h];
+        }
+        for (let h = 0; h < 24; h += 1) tipico[h] /= diasOperados;
+    }
+    return { dia, tipico };
+}

@@ -455,3 +455,67 @@ export async function deleteVehicle(formData: FormData) {
     redirect(back);
 }
 
+
+/**
+ * Reasignación masiva: mueve TODAS las paradas pendientes de un vehículo a otro
+ * (acción rápida del panel, tap largo en la tarjeta). Las que no quepan por
+ * capacidad se quedan donde están y se reportan.
+ */
+export async function reassignAllPending(formData: FormData) {
+    const { user, companyId } = await requireAdmin();
+    const date = dateFrom(formData);
+    const back = `/admin?fecha=${date}`;
+    if (!user.features.reassignment) redirect(withMessage(back, 'error', 'La reasignación está desactivada en Config.'));
+
+    const fromVehicleId = formId(formData, 'from_vehicle_id');
+    const toVehicleId = formId(formData, 'to_vehicle_id');
+    if (!fromVehicleId || !toVehicleId || fromVehicleId === toVehicleId) redirect(back);
+
+    let target: string;
+    try {
+        const [sourceDay] = await db.select().from(workdays)
+            .where(and(eq(workdays.vehicleId, fromVehicleId), eq(workdays.date, date), eq(workdays.companyId, companyId)));
+        if (!sourceDay) redirect(withMessage(back, 'error', 'Ese vehículo no tiene jornada en esta fecha.'));
+
+        const pendientes = await db.select({ id: destinations.id }).from(destinations)
+            .where(and(eq(destinations.workdayId, sourceDay.id), eq(destinations.status, 'pending')));
+        if (pendientes.length === 0) redirect(withMessage(back, 'error', 'No hay paradas pendientes para mover.'));
+
+        let movidas = 0;
+        let fallaron = 0;
+        for (const parada of pendientes) {
+            try {
+                await moveStopToVehicle(parada.id, toVehicleId, companyId);
+                movidas += 1;
+            } catch (error) {
+                console.error('[reassignAll/parada]', error);
+                fallaron += 1;
+            }
+        }
+
+        try {
+            const [driverRow] = await db.select({ driverId: vehicles.driverId }).from(vehicles).where(eq(vehicles.id, toVehicleId));
+            if (driverRow?.driverId && movidas > 0) {
+                await pushToProfile(driverRow.driverId, {
+                    title: 'Ruta reforzada',
+                    body: `Te pasaron ${movidas} entrega${movidas === 1 ? '' : 's'} de otro vehículo. Revisa tu ruta actualizada.`,
+                    url: '/chofer',
+                    tag: `ruo-refuerzo-${sourceDay.id}`,
+                });
+            }
+        } catch (error) {
+            console.error('[reassignAll/push]', error);
+        }
+
+        revalidatePath('/admin');
+        const aviso = fallaron > 0 ? ` (${fallaron} no cupieron y se quedaron)` : '';
+        target = movidas > 0
+            ? withMessage(back, 'ok', `${movidas} parada${movidas === 1 ? '' : 's'} movida${movidas === 1 ? '' : 's'}${aviso}`)
+            : withMessage(back, 'error', `No se pudo mover ninguna parada${aviso}`);
+    } catch (error) {
+        console.error('[reassignAll]', error);
+        target = withMessage(back, 'error', messageOf(error, 'Error al reasignar las paradas.'));
+    }
+
+    redirect(target);
+}

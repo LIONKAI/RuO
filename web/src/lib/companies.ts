@@ -32,6 +32,7 @@ async function createUserWithProfile(input: {
     name: string;
     role: UserRole;
     companyId: string | null;
+    phone?: string;
 }): Promise<string> {
     const admin = supabaseAdmin();
     const { data, error } = await admin.auth.admin.createUser({
@@ -55,6 +56,7 @@ async function createUserWithProfile(input: {
             companyId: input.companyId,
             name: input.name,
             role: input.role,
+                    phone: input.phone?.trim() || null,
         });
     } catch (error) {
         console.error('[createUserWithProfile] rollback de usuario de auth', error);
@@ -115,6 +117,7 @@ export async function createDriver(input: {
     name: string;
     email: string;
     password: string;
+    phone?: string;
 }): Promise<string> {
     validateCredentials(input.email.trim(), input.password, input.name.trim().slice(0, 80));
     return createUserWithProfile({
@@ -123,6 +126,7 @@ export async function createDriver(input: {
         name: input.name.trim().slice(0, 80),
         role: 'driver',
         companyId: input.companyId,
+        phone: input.phone,
     });
 }
 
@@ -135,12 +139,12 @@ async function requireCompanyDriver(companyId: string, driverId: string) {
     return driver;
 }
 
-/** Renombra un chofer (el correo de acceso no cambia). */
-export async function renameDriver(companyId: string, driverId: string, name: string): Promise<void> {
+/** Edita nombre y teléfono del chofer (el correo de acceso no cambia). */
+export async function renameDriver(companyId: string, driverId: string, name: string, phone?: string): Promise<void> {
     const clean = name.trim().slice(0, 80);
     if (clean.length < 2) throw new CompanyError('El nombre es obligatorio.');
     await requireCompanyDriver(companyId, driverId);
-    await db.update(profiles).set({ name: clean, updatedAt: new Date() }).where(eq(profiles.id, driverId));
+    await db.update(profiles).set({ name: clean, phone: phone?.trim() || null, updatedAt: new Date() }).where(eq(profiles.id, driverId));
 }
 
 /** Nueva contraseña para el chofer (el admin se la dicta y se la pasa). */

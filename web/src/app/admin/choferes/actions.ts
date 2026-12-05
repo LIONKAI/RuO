@@ -29,6 +29,7 @@ export async function createDriverAction(formData: FormData) {
         name: String(formData.get("name") ?? ""),
         email: String(formData.get("email") ?? ""),
         password: String(formData.get("password") ?? ""),
+        phone: String(formData.get("phone") ?? ""),
     };
 
     return driverAction(async () => {
@@ -41,8 +42,9 @@ export async function renameDriverAction(formData: FormData) {
     const { companyId } = await requireAdmin();
     const id = String(formData.get("id") ?? "");
     const name = String(formData.get("name") ?? "");
+    const phone = String(formData.get("phone") ?? "");
     return driverAction(async () => {
-        await renameDriver(companyId, id, name);
+        await renameDriver(companyId, id, name, phone);
         return "Nombre actualizado.";
     });
 }

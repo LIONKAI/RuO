@@ -3,6 +3,7 @@ import { db } from '@/db';
 import { notifications } from '@/db/schema';
 import { currentUser } from '@/lib/supabase';
 import { UserRole } from '@/lib/domain';
+import { detectarAtascos } from '@/lib/atascos';
 
 /**
  * GET /api/avisos — centro de avisos del admin: contador de no leídos y los
@@ -13,6 +14,14 @@ export async function GET() {
     const user = await currentUser();
     if (!user || user.role !== UserRole.Admin || !user.companyId) {
         return Response.json({ ok: false }, { status: 401 });
+    }
+
+    // Detección en caliente de atascos: la campana ya hace polling, así los avisos
+    // proactivos llegan aunque el cron de Vercel no corra en el plan actual.
+    try {
+        await detectarAtascos(user.companyId, user.features.liveGps);
+    } catch (error) {
+        console.error('[avisos/atascos]', error);
     }
 
     const rows = await db.select().from(notifications)

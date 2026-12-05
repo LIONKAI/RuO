@@ -20,6 +20,8 @@ export const profiles = pgTable('profiles', {
     id: uuid('id').primaryKey(),
     companyId: uuid('company_id').references(() => companies.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
+    /** Teléfono del chofer: el admin lo usa para llamarlo desde el panel. */
+    phone: text('phone'),
     role: text('role', { enum: ['superadmin', 'admin', 'driver'] }).notNull().default('driver'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

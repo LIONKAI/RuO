@@ -20,8 +20,13 @@
 
     --color-done: #059669;
     --color-done-50: #ecfdf5;
+    --color-done-300: #6ee7b7;
     --color-alert: #e11d48;
     --color-alert-50: #fff1f2;
+    --color-alert-300: #fda4af;
+
+    /* Onix profundo — pantalla de monitoreo y superficies oscuras intencionales. */
+    --color-onyx-950: #0a0f1c;
 }
 
 @layer base {
