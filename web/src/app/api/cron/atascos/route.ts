@@ -7,8 +7,8 @@ import { resolveFeatures } from '@/lib/features';
 /**
  * GET /api/cron/atascos — respaldo de la detección en caliente de /api/avisos.
  * NO está en vercel.json: el plan Hobby solo admite crons diarios y una entrada
- * de */15 min invalida el deploy completo. Al pasar a plan Pro basta agregar:
- *   { "path": "/api/cron/atascos", "schedule": "*/15 13-23 * * *" }
+ * de cada-15-min invalida el deploy completo. Al pasar a plan Pro basta agregar
+ * una entrada de cron con schedule cada 15 minutos entre 13 y 23 UTC.
  * Mientras tanto la campana detecta atascos en caliente cada vez que la consultan.
  */
 export async function GET(request: Request) {
