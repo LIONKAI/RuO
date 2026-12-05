@@ -36,8 +36,8 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
     ];
 
     return (
-        <div className="flex min-h-screen flex-col bg-ruo-50">
-            <header className="flex h-15 items-center justify-between border-b border-neutral-200 bg-white px-4 sm:px-16">
+        <div className="flex min-h-screen flex-col">
+            <header className="flex h-15 items-center justify-between border-b border-white/60 bg-white/60 px-4 backdrop-blur-xl backdrop-saturate-150 sm:px-16">
                 <Link href="/"><Logo size={24} /></Link>
                 <span className="tag tag-accent">Seguimiento en vivo</span>
             </header>

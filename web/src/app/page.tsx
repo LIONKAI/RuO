@@ -55,7 +55,7 @@ export default function Landing() {
 
     return (
         <>
-            <header className="sticky top-0 z-50 flex h-15 items-center justify-between border-b border-neutral-200 bg-white px-4 sm:px-16">
+            <header className="sticky top-0 z-50 flex h-15 items-center justify-between border-b border-white/60 bg-white/60 px-4 shadow-sm shadow-slate-900/5 backdrop-blur-xl backdrop-saturate-150 sm:px-16">
                 <Link href="/"><Logo size={26} /></Link>
                 <nav className="flex items-center gap-3 sm:gap-8">
                     <a href="#como-funciona" className="hidden text-sm text-neutral-600 hover:text-ruo-700 sm:inline">Cómo funciona</a>
@@ -90,7 +90,7 @@ export default function Landing() {
                     </div>
 
                     <div className="mx-auto grid max-w-2xl gap-4 text-left sm:grid-cols-[3fr_2fr]">
-                        <div className="corners border border-ruo-500/25 bg-white/5 p-5" style={{ "--corner-color": "var(--color-ruo-500)" } as React.CSSProperties}>
+                        <div className="corners glass-onyx border p-5" style={{ "--corner-color": "var(--color-ruo-500)" } as React.CSSProperties}>
                             <p className="mb-3.5 font-display text-[9px] tracking-[0.1em] text-ruo-400 uppercase">Panel administrador</p>
                             <div className="flex flex-col gap-2.5 text-[11px]">
                                 {demoBars.map(([name, count, width, bar, color]) => (
@@ -101,7 +101,7 @@ export default function Landing() {
                                 ))}
                             </div>
                         </div>
-                        <div className="corners border border-ruo-500/25 bg-white/5 p-5" style={{ "--corner-color": "var(--color-ruo-500)" } as React.CSSProperties}>
+                        <div className="corners glass-onyx border p-5" style={{ "--corner-color": "var(--color-ruo-500)" } as React.CSSProperties}>
                             <p className="mb-2.5 font-display text-[9px] tracking-[0.1em] text-ruo-400 uppercase">Chofer</p>
                             <svg viewBox="0 0 120 82" className="block h-14 w-full" aria-hidden="true">
                                 <line x1="0" y1="41" x2="120" y2="41" stroke="rgba(255,255,255,.08)" strokeWidth="7" />
@@ -162,7 +162,7 @@ export default function Landing() {
                         {audiences.map(({ who, title, items, cta, dark }) => (
                             <div
                                 key={who}
-                                className={`corners p-8 ${dark ? "bg-ruo-900 text-neutral-100" : "border border-neutral-200"}`}
+                                className={`corners p-8 ${dark ? "corners-dark border text-neutral-100" : "border border-neutral-200"}`}
                                 style={{ "--corner-color": dark ? "var(--color-ruo-500)" : "var(--color-neutral-400)" } as React.CSSProperties}
                             >
                                 <p className={`eyebrow mb-3 ${dark ? "text-ruo-300" : ""}`}>{who}</p>

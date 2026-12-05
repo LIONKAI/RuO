@@ -222,13 +222,16 @@
 .corners {
     background-color: rgb(255 255 255 / 0.5);
     border-color: rgb(255 255 255 / 0.9) !important;
-    backdrop-filter: blur(18px) saturate(1.6);
-    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.7);
+    -webkit-backdrop-filter: blur(20px) saturate(1.7);
     box-shadow:
         0 1px 0 rgb(255 255 255 / 0.9) inset,
         0 8px 24px -8px rgb(15 118 110 / 0.14),
         0 2px 6px rgb(15 23 42 / 0.05);
-    animation: ruo-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    /* fill-mode backwards: al terminar no queda ningún transform retenido —
+       Safari/iOS desactiva el backdrop-filter en elementos con transform,
+       y con `both` la tarjeta quedaba opaca para siempre en iPhone. */
+    animation: ruo-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
     transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
 
@@ -244,6 +247,32 @@
         0 1px 0 rgb(255 255 255 / 0.9) inset,
         0 8px 24px -8px rgb(15 118 110 / 0.14),
         0 2px 6px rgb(15 23 42 / 0.05);
+}
+
+/* Variantes de vidrio sobre fondos oscuros: .corners aporta el blur y aquí
+   solo se corrigen colores — si no, el override global pinta de blanco lechoso
+   las tarjetas que deben verse oscuras (hero, tarjetas teal de la landing). */
+
+/* Ónix: cristal blanco apenas tintado sobre secciones oscuras (hero). */
+.glass-onyx.corners,
+.glass-onyx {
+    background-color: rgb(255 255 255 / 0.06) !important;
+    border-color: rgb(94 234 212 / 0.22) !important;
+    box-shadow:
+        0 1px 0 rgb(255 255 255 / 0.09) inset,
+        0 8px 24px -8px rgb(0 0 0 / 0.35),
+        0 2px 6px rgb(0 0 0 / 0.2);
+}
+
+/* Teal profundo: tarjetas que son oscuras por diseño (audiencia admin). */
+.corners-dark.corners,
+.corners-dark {
+    background-color: rgb(19 78 74 / 0.82) !important;
+    border-color: rgb(94 234 212 / 0.28) !important;
+    box-shadow:
+        0 1px 0 rgb(255 255 255 / 0.08) inset,
+        0 12px 32px -10px rgb(4 47 46 / 0.55),
+        0 2px 6px rgb(0 0 0 / 0.2);
 }
 
 /* Scrollbar discreto acorde al sistema. */
@@ -391,6 +420,7 @@
 .dark .bg-white\/50 {
     background-color: rgb(15 23 42 / 0.35);
 }
+.dark .bg-white\/60,
 .dark .bg-white\/70,
 .dark .bg-white\/80,
 .dark .bg-white\/85,

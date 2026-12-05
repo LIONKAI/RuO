@@ -29,8 +29,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     const { error, ok } = await searchParams;
 
     return (
-        <div className="flex min-h-screen flex-col bg-ruo-50">
-            <header className="flex h-15 items-center border-b border-neutral-200 bg-white px-4 sm:px-16">
+        <div className="flex min-h-screen flex-col">
+            <header className="flex h-15 items-center border-b border-white/60 bg-white/60 px-4 backdrop-blur-xl backdrop-saturate-150 sm:px-16">
                 <Link href="/"><Logo size={26} /></Link>
             </header>
 

@@ -11,7 +11,7 @@ const adminNav = [
     ["/admin", "Panel"],
     ["/admin/pedidos", "Pedidos"],
     ["/admin/clientes", "Clientes", "recurring"],
-    ["/admin/vehiculos", "Vehículos"],
+    ["/admin/vehiculos", "Logística"],
     ["/admin/resumen", "Resumen"],
     ["/admin/config", "Config"],
 ] as const;

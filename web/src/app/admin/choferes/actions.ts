@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { CompanyError, createDriver, deleteDriver, renameDriver, resetDriverPassword } from "@/lib/companies";
 
-const back = "/admin/vehiculos";
+const back = "/admin/vehiculos?vista=choferes";
 const withMsg = (key: "ok" | "error", msg: string) => `${back}?${key}=${encodeURIComponent(msg)}`;
 
 /** Envuelve una operación de chofer con el patrón mensaje-en-URL. */
