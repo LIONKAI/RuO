@@ -130,6 +130,11 @@ create table if not exists public.destinations (
     pod_signature_path text,
     delivered_latitude double precision,
     delivered_longitude double precision,
+    customer_response text,
+    customer_response_at timestamptz,
+    rating smallint,
+    rating_comment text,
+    rated_at timestamptz,
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now()
 );
@@ -148,6 +153,21 @@ create table if not exists public.push_subscriptions (
     auth text not null,
     created_at timestamptz not null default now()
 );
+
+-- Centro de avisos del admin (entregas, fallas, respuestas y calificaciones de clientes).
+create table if not exists public.notifications (
+    id integer generated always as identity primary key,
+    company_id uuid not null references public.companies (id) on delete cascade,
+    type text not null,
+    title text not null,
+    body text,
+    url text,
+    read boolean not null default false,
+    created_at timestamptz not null default now()
+);
+
+create index if not exists notifications_company_idx on public.notifications (company_id, read, created_at desc);
+alter table public.notifications enable row level security;
 
 -- Los perfiles los crea la aplicación (server actions con service role):
 -- el registro de empresa y el alta de choferes pasan por /registro y

@@ -55,6 +55,8 @@ export default async function EntregaDetallePage({ params }: { params: Promise<{
         dest.failureReason ? ["Motivo de falla", dest.failureReason] : null,
         dest.notes ? ["Notas de entrega", dest.notes] : null,
         dest.podNote ? ["Nota del chofer", dest.podNote] : null,
+        dest.customerResponse ? ["Respuesta del cliente", dest.customerResponse === "en_casa" ? "✓ Confirmó que está en casa" : "⚠ Avisó que no puede recibir"] : null,
+        dest.rating != null ? ["Calificación", `${"★".repeat(dest.rating)}${"☆".repeat(5 - dest.rating)} (${dest.rating}/5)${dest.ratingComment ? ` — “${dest.ratingComment}”` : ""}`] : null,
         dest.deliveredLatitude != null ? ["Ubicación de entrega",
             <a key="gps" className="text-ruo-600 underline" target="_blank" rel="noreferrer"
                 href={`https://www.google.com/maps?q=${dest.deliveredLatitude},${dest.deliveredLongitude}`}>

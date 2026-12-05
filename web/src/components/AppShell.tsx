@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Logo } from "./Logo";
 import { NavLinks } from "./NavLinks";
+import { NotifyBell } from "./NotifyBell";
 import { PushSubscribe } from "./PushSubscribe";
 import { supabaseServer, type SessionUser } from "@/lib/supabase";
 
@@ -43,6 +44,7 @@ export function AppShell({ user, section, children }: { user: SessionUser; secti
                         <nav className="hidden items-center gap-0.5 sm:flex">
                             <NavLinks items={nav} />
                         </nav>
+                        {section === "admin" && <NotifyBell />}
                         <span className="hidden text-xs text-ruo-200/60 sm:inline">{user.name}</span>
                         <form action={logout}>
                             <button type="submit" className="btn border-transparent bg-transparent px-2 py-1 text-sm text-ruo-100/70 hover:bg-white/10 hover:text-white">Salir</button>

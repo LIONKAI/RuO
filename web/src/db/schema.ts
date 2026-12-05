@@ -120,6 +120,11 @@ export const destinations = pgTable(
         podSignaturePath: text('pod_signature_path'),
         deliveredLatitude: doublePrecision('delivered_latitude'),
         deliveredLongitude: doublePrecision('delivered_longitude'),
+        customerResponse: text('customer_response', { enum: ['en_casa', 'no_puede'] }),
+        customerResponseAt: timestamp('customer_response_at', { withTimezone: true }),
+        rating: smallint('rating'),
+        ratingComment: text('rating_comment'),
+        ratedAt: timestamp('rated_at', { withTimezone: true }),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
     },
@@ -139,6 +144,22 @@ export const pushSubscriptions = pgTable('push_subscriptions', {
     auth: text('auth').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Centro de avisos del admin: eventos operativos con enlace y marca de leído. */
+export const notifications = pgTable(
+    'notifications',
+    {
+        id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+        companyId: uuid('company_id').notNull().references(() => companies.id, { onDelete: 'cascade' }),
+        type: text('type').notNull(),
+        title: text('title').notNull(),
+        body: text('body'),
+        url: text('url'),
+        read: boolean('read').notNull().default(false),
+        createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    },
+    (t) => [index('notifications_company_idx').on(t.companyId, t.read, t.createdAt)],
+);
 
 export type Company = typeof companies.$inferSelect;
 export type Profile = typeof profiles.$inferSelect;

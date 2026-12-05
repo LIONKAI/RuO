@@ -1,7 +1,7 @@
 import 'server-only';
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/db';
-import { destinations, workdays, type Workday, type Destination } from '@/db/schema';
+import { destinations, notifications, workdays, type Workday, type Destination } from '@/db/schema';
 import { pushToAdmins } from '@/lib/push';
 import { notifyCompany, payloadFor } from '@/lib/notify';
 import { supabaseAdmin } from '@/lib/supabase';
@@ -153,6 +153,13 @@ export async function executeCompletion(input: CompletionInput): Promise<void> {
     if (!updated.length) throw new DeliveryError('Este destino ya no está pendiente.');
 
     try {
+        await db.insert(notifications).values({
+            companyId: workday.companyId,
+            type: 'entrega',
+            title: 'Entrega completada',
+            body: dest.reference + (input.recipient ? ` · recibió ${input.recipient}` : ''),
+            url: `/admin/entregas/${destinationId}`,
+        });
         await pushToAdmins(workday.companyId, {
             title: 'Entrega completada',
             body: dest.reference + (input.recipient ? ` · recibió ${input.recipient}` : ''),
@@ -180,6 +187,13 @@ export async function executeFailure(destinationId: number, workday: Workday, de
     if (!updated.length) throw new DeliveryError('Este destino ya no está pendiente.');
 
     try {
+        await db.insert(notifications).values({
+            companyId: workday.companyId,
+            type: 'falla',
+            title: 'Entrega fallida',
+            body: `${dest.reference} · ${reasonLabel}`,
+            url: `/admin/entregas/${destinationId}`,
+        });
         await pushToAdmins(workday.companyId, {
             title: 'Entrega fallida',
             body: `${dest.reference} · ${reasonLabel}`,

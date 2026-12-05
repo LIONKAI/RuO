@@ -269,6 +269,12 @@ export function etaFor(ordered: Destination[], target: Destination): number | nu
     return Date.now() + (driving + service) * 1000;
 }
 
+/** Minutos hasta la ETA redondeados (0 si ya pasó); null cuando no hay ETA. */
+export function etaMinutesFor(ordered: Destination[], target: Destination): number | null {
+    const eta = etaFor(ordered, target);
+    return eta ? Math.max(0, Math.round((eta - Date.now()) / 60000)) : null;
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Destino por su token público; un token mal formado no llega a la BD (evita un error de cast a uuid). */
