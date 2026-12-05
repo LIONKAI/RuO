@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { Tip } from "@/components/Tip";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
@@ -112,6 +113,7 @@ export default async function FlotaDetallePage({ params, searchParams }: { param
                         <input type="hidden" name="workday_id" value={day.id} />
                         <input type="hidden" name="date" value={date} />
                         <button className="btn btn-secondary px-4 py-2 text-xs">Reoptimizar ruta</button>
+                            <Tip align="left" text="Recalcula el orden de las paradas pendientes para minimizar el recorrido, tomando como origen la base del vehículo. Útil después de mover pedidos entre vehículos." />
                     </form>
                 )}
                 <Link href={`/admin/vehiculos/${v.id}`} className="btn btn-ghost px-4 py-2 text-xs text-ruo-600">Editar vehículo</Link>
@@ -132,7 +134,7 @@ export default async function FlotaDetallePage({ params, searchParams }: { param
                                 <p className="truncate text-xs text-neutral-500">
                                     {d.address}
                                     {d.completedAt ? ` · entregado ${formatTime(d.completedAt)}` : d.failedAt ? ` · falló ${formatTime(d.failedAt)}` : d.windowStart ? ` · ventana ${d.windowStart}–${d.windowEnd ?? ""}` : ""}
-                                    {d.customerResponse === "en_casa" ? " · ✓ cliente en casa" : d.customerResponse === "no_puede" ? " · ⚠ no puede recibir" : ""}
+                                    {d.customerResponse === "en_casa" ? " · ✓ cliente en casa" : d.customerResponse === "no_puede" ? " · no puede recibir" : ""}
                                 </p>
                             </div>
                             {feat.reassignment && d.status === DestinationStatus.Pending && otherVehicles.length > 0 && (

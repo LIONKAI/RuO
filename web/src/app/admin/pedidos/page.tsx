@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { Tip } from "@/components/Tip";
 import Link from "next/link";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -61,6 +62,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
                     <form action={distribute} className="sm:ml-auto">
                         <input type="hidden" name="date" value={date} />
                         <button className="btn btn-primary w-full py-2 sm:w-auto" disabled={pool.length === 0}>⇄ Repartir en flota ({pool.length})</button>
+                        <Tip text="Reparte los pedidos del pool usando el mínimo de vehículos necesario según su capacidad y optimiza la ruta de cada uno. Los pedidos se mueven solos al panel del día." />
                     </form>
                 </div>
             </div>

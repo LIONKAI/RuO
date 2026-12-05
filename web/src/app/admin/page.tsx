@@ -10,6 +10,7 @@ import { LiveFleetMap } from "@/components/LiveFleetMap";
 import { FleetCard } from "@/components/FleetCard";
 import { JornadaChart } from "@/components/JornadaChart";
 import { AutoRefresh, MonitorClock } from "@/components/AutoRefresh";
+import { Tip } from "@/components/Tip";
 import { deliveryRhythm } from "@/lib/queries";
 import { DestinationStatus, fleetStateOf, isIsoDate, todayIso } from "@/lib/domain";
 
@@ -129,7 +130,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <p className="eyebrow text-ruo-600">Panel · {date}</p>
-                    <h1 className="font-display text-3xl font-extrabold uppercase">Centro de operaciones</h1>
+                    <h1 className="font-display text-3xl font-extrabold uppercase">Centro de operaciones<Tip align="left" text="Verde: en ruta con señal · Rojo: tiene entregas pendientes pero no avanza · Gris: sin operar. Toca una tarjeta para ver su ruta en vivo; mantén presionado para acciones rápidas (llamar al chofer, reasignar)." /></h1>
                 </div>
                 <div className="flex items-end gap-2">
                     <form className="flex flex-wrap items-end gap-2">
@@ -143,8 +144,11 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
                         href={`/admin?fecha=${date}&monitor=1`}
                         target="_blank"
                         title="Abrir modo monitoreo en una pantalla aparte"
-                        className="btn btn-ghost px-2.5 py-1.5 text-base"
-                    >📺</Link>
+                        className="btn btn-ghost flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-neutral-500"
+                    >
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2" /><path d="M8 21h8M12 17v4" /></svg>
+                        Monitor
+                    </Link>
                 </div>
             </div>
 
@@ -156,7 +160,6 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
                 <span><b className="text-done">{totals.activos}</b> en ruta</span>
                 <span><b className={totals.detenidos > 0 ? "text-alert" : ""}>{totals.detenidos}</b> detenidos</span>
                 <span><b className="text-ruo-600">{totals.entregados}/{totals.total}</b> entregados</span>
-                <span className="hidden sm:inline text-neutral-400">· tap largo en una tarjeta para acciones rápidas</span>
             </div>
 
             <JornadaChart dia={rhythm.dia} tipico={rhythm.tipico} horaActual={rhythm.horaActual} />

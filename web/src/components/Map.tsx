@@ -18,7 +18,7 @@ const markerIcon = (stop: MapStop, index: number) => {
         const bg = stop.status === "live" ? "#0d9488" : "#9ca3af";
         return L.divIcon({
             className: "",
-            html: `<div style="width:30px;height:30px;display:flex;align-items:center;justify-content:center;background:${bg};border:2px solid #fff;color:#fff;font-size:14px;border-radius:50%;box-shadow:0 0 0 4px ${bg}44,0 1px 4px rgba(0,0,0,.4);">🚚</div>`,
+            html: `<div style="width:30px;height:30px;display:flex;align-items:center;justify-content:center;background:${bg};border:2px solid #fff;color:#fff;border-radius:50%;box-shadow:0 0 0 4px ${bg}44,0 1px 4px rgba(0,0,0,.4);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15V9a2 2 0 0 1 2-2h5l4 4h5a2 2 0 0 1 2 2v2"/><path d="M3 15h18v2a1 1 0 0 1-1 1h-1.5a1 1 0 0 1-1-1v-1h-11v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-2Z"/></svg></div>`,
             iconSize: [30, 30],
             iconAnchor: [15, 15],
         });

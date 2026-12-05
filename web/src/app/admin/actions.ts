@@ -232,7 +232,7 @@ export async function distribute(formData: FormData) {
 
         revalidatePath('/admin');
         revalidatePath('/admin/pedidos');
-        const aviso = result.leftover > 0 ? `. ⚠ ${result.leftover} no cupieron en la capacidad de la flota y quedaron en el pool` : '';
+        const aviso = result.leftover > 0 ? `. Ojo: ${result.leftover} no cupieron en la capacidad de la flota y quedaron en el pool` : '';
         target = withMessage(back, 'ok', `${result.assigned} pedidos repartidos en ${result.routes} rutas${aviso}`);
     } catch (error) {
         console.error('[distribute]', error);

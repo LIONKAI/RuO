@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Tip } from "@/components/Tip";
 import dynamic from "next/dynamic";
 
 const DepotMap = dynamic(() => import("./DepotMap"), {
@@ -92,7 +93,7 @@ export function MapPicker({
                     </button>
                 )}
             </div>
-            <p className="text-[11px] text-neutral-500">{hint}</p>
+            <div className="flex items-center text-[11px] text-neutral-400">Cómo marcar el punto<Tip text={hint} align="left" /></div>
         </div>
     );
 }

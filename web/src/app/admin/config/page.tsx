@@ -133,7 +133,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                     <p className="mb-3 text-xs text-neutral-500">
                         Descarga tus clientes en CSV (se abre en Excel): nombre, teléfono, dirección, ubicación y condiciones habituales.
                     </p>
-                    <a href="/api/exportar/clientes" download className="btn btn-secondary inline-block px-4 py-2 text-xs">⬇ Exportar clientes (CSV)</a>
+                    <a href="/api/exportar/clientes" download className="btn btn-secondary inline-block px-4 py-2 text-xs">Exportar clientes (CSV)</a>
                 </div>
 
                 <div className="corners border border-neutral-200 bg-white p-5">

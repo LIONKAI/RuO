@@ -156,7 +156,7 @@ export function FleetCard({ v, date, otherVehicles, canReassign }: {
                             </button>
                             {v.driverPhone && (
                                 <a href={`tel:${v.driverPhone.replace(/[^+\d]/g, "")}`} className="btn btn-secondary w-full py-2.5 text-sm">
-                                    📞 Llamar a {v.driverName ?? "el chofer"}
+                                    Llamar a {v.driverName ?? "el chofer"}
                                 </a>
                             )}
                             {canReassign && v.pending > 0 && otherVehicles.length > 0 && (

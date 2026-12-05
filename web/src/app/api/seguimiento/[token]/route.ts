@@ -83,7 +83,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
                 url: dest.workdayId ? '/admin' : '/admin/pedidos',
             });
             await pushToAdmins(dest.companyId, {
-                title: response === 'en_casa' ? '✓ Cliente en casa' : '⚠ Cliente no puede recibir',
+                title: response === 'en_casa' ? 'Cliente en casa' : 'Cliente no puede recibir',
                 body: dest.reference,
                 url: '/admin',
                 tag: `ruo-respuesta-${dest.id}`,

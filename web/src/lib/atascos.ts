@@ -54,7 +54,7 @@ export async function detectarAtascos(companyId: string, liveGpsEnabled: boolean
         const sinSenal = day.lastPositionAt == null
             ? 'sin señal GPS desde que arrancó'
             : `sin señal GPS hace ${Math.round((Date.now() - day.lastPositionAt.getTime()) / 60_000)} min`;
-        const title = `⚠ Posible atasco: ${vehicle.name}`;
+        const title = `Posible atasco: ${vehicle.name}`;
         const body = `${pendientes} parada${pendientes === 1 ? '' : 's'} pendiente${pendientes === 1 ? '' : 's'} · ${sinSenal}. Revisa si necesita ayuda o reasigna sus entregas.`;
 
         await db.insert(notifications).values({ companyId, type: 'atasco', title, body, url });

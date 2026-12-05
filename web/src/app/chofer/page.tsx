@@ -72,15 +72,15 @@ export default async function DriverPage({ searchParams }: { searchParams: Promi
                                             <span className="flex size-8 items-center justify-center bg-ruo-600 font-display text-base font-bold text-white">{d.position ?? "•"}</span>
                                             <div>
                                                 <p className="text-sm font-semibold">{d.reference}</p>
-                                                <p className="text-xs text-neutral-500">{d.address}{d.phone ? ` · 📞 ${d.phone}` : ""}</p>
+                                                <p className="text-xs text-neutral-500">{d.address}{d.phone ? ` · ${d.phone}` : ""}</p>
                                                 {feat.collections && d.amountToCollect && Number(d.amountToCollect) > 0 && (
                                                     <p className="mt-0.5 text-xs font-bold text-ruo-700">Cobrar Bs {Number(d.amountToCollect).toFixed(2)}</p>
                                                 )}
                                                 {feat.timeWindows && d.windowStart && (
-                                                    <p className="mt-0.5 text-xs font-semibold text-neutral-600">🕐 Entregar {d.windowStart}{d.windowEnd ? `–${d.windowEnd}` : ""}</p>
+                                                    <p className="mt-0.5 text-xs font-semibold text-neutral-600">Entregar {d.windowStart}{d.windowEnd ? `–${d.windowEnd}` : ""}</p>
                                                 )}
                                                 {d.notes && d.status === DestinationStatus.Pending && (
-                                                    <p className="mt-1 rounded-lg bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-800">📋 {d.notes}</p>
+                                                    <p className="mt-1 rounded-lg bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-800">{d.notes}</p>
                                                 )}
                                             </div>
                                         </div>
