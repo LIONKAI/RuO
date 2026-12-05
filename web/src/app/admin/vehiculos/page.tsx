@@ -8,7 +8,7 @@ import { AppShell } from "@/components/AppShell";
 import { MapPicker } from "@/components/MapPicker";
 import { createVehicle, deleteVehicle } from "../actions";
 import { createDriverAction, deleteDriverAction, renameDriverAction, resetPasswordAction } from "../choferes/actions";
-import { UserRole } from "@/lib/domain";
+import { UserRole, vehicleTypes } from "@/lib/domain";
 
 export const instant = false;
 
@@ -71,6 +71,14 @@ export default async function VehiculosPage({ searchParams }: { searchParams: Pr
                             <div>
                                 <label className="label">Placa</label>
                                 <input name="plate" required className="input" placeholder="4520-KLX" />
+                            </div>
+                            <div>
+                                <label className="label">Tipo de vehículo</label>
+                                <select name="type" className="input" defaultValue="camioneta">
+                                    {Object.entries(vehicleTypes).map(([value, label]) => (
+                                        <option key={value} value={value}>{label}</option>
+                                    ))}
+                                </select>
                             </div>
                             <div>
                                 <label className="label">Consumo (L/km)</label>

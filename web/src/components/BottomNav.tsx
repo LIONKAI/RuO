@@ -62,9 +62,9 @@ export function BottomNav({ items }: { items: readonly (readonly string[])[] }) 
                             key={href}
                             href={href}
                             aria-current={active ? "page" : undefined}
-                            className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1 pt-2 pb-1.5 text-[10px] font-semibold transition-colors ${active ? "text-white" : "text-ruo-100/55 hover:text-ruo-100/85"}`}
+                            className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1 pt-2 pb-1.5 text-[10px] font-semibold transition-all duration-200 ${active ? "-translate-y-1 text-white" : "text-ruo-100/55 hover:text-ruo-100/85"}`}
                         >
-                            <span className={`flex h-8 w-12 items-center justify-center rounded-full transition-all ${active ? "bg-white/15 text-ruo-200 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.25)]" : ""}`}>
+                            <span className={`flex h-8 w-12 items-center justify-center rounded-full transition-all duration-200 ${active ? "bg-white/15 text-ruo-200 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.3),0_4px_12px_rgb(0_0_0/0.3)] scale-105" : ""}`}>
                                 {href === "/admin" || href === "/plataforma" ? <PanelIcon /> : ICONS[href] ?? <PanelIcon />}
                             </span>
                             <span className="truncate">{label}</span>

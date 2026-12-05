@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { RouteMap, type MapStop } from "./MapLoader";
 
 interface FleetPosition {
+    id: number;
     vehiculo: string;
     chofer: string | null;
     enCurso: boolean;
@@ -33,11 +34,14 @@ export function LiveFleetMap({
     height = 520,
     mobileHeight = 300,
     intervalMs = 10_000,
+    focusId = null,
 }: {
     geometry?: [number, number][] | null;
     height?: number;
     mobileHeight?: number;
     intervalMs?: number;
+    /** Si viene, solo se dibuja la posición de ese vehículo (vista de detalle). */
+    focusId?: number | null;
 }) {
     const [positions, setPositions] = useState<FleetPosition[]>([]);
     const [now, setNow] = useState(() => Date.now());
@@ -65,7 +69,7 @@ export function LiveFleetMap({
         };
     }, [intervalMs]);
 
-    const stops: MapStop[] = positions.map((p) => {
+    const stops: MapStop[] = positions.filter((p) => focusId == null || p.id === focusId).map((p) => {
         const fresh = p.at != null && now - new Date(p.at).getTime() < FRESCO_MS;
         return {
             latitude: p.lat,
@@ -79,7 +83,7 @@ export function LiveFleetMap({
         <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold text-neutral-500">
-                    🚚 {stops.length === 0 ? "Sin señal de conductores todavía" : `${stops.length} conductor${stops.length === 1 ? "" : "es"} en el mapa`} — actualiza cada {Math.round(intervalMs / 1000)}s
+                    🚚 {stops.length === 0 ? "Sin señal todavía" : focusId != null ? "Posición en vivo" : `${stops.length} conductor${stops.length === 1 ? "" : "es"} en el mapa`} — actualiza cada {Math.round(intervalMs / 1000)}s
                 </p>
                 <span className="tag tag-outline">
                     <span className="live-dot inline-block size-1.5 rounded-full bg-ruo-600" />

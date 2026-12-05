@@ -33,6 +33,41 @@ export const workdayStatusLabel: Record<WorkdayStatus, string> = {
     completed: 'Completada',
 };
 
+/** Tres minutos sin reporte GPS = señal perdida. */
+const FLEET_FRESCO_MS = 3 * 60_000;
+
+export type FleetState = 'activo' | 'detenido' | 'inactivo';
+
+/**
+ * Estado operativo del vehículo para la tarjeta del panel:
+ * - activo: jornada en curso y (sin GPS en vivo, o señal fresca)
+ * - detenido: tiene pedidos pendientes pero no está entregando (sin iniciar o señal vieja)
+ * - inactivo: sin jornada, jornada cerrada, o consultando otro día
+ */
+export function fleetStateOf(
+    day: { status: string; lastPositionAt: Date | null } | undefined,
+    hasPending: boolean,
+    esHoy: boolean,
+    liveGps: boolean,
+): FleetState {
+    if (!day || !esHoy) return 'inactivo';
+    if (day.status === WorkdayStatus.Completed) return 'inactivo';
+    if (!hasPending && day.status !== WorkdayStatus.InProgress) return 'inactivo';
+    if (day.status !== WorkdayStatus.InProgress) return 'detenido'; // asignada pero sin arrancar
+    if (!liveGps) return 'activo';
+    const fresh = day.lastPositionAt != null && Date.now() - day.lastPositionAt.getTime() < FLEET_FRESCO_MS;
+    return fresh ? 'activo' : 'detenido';
+}
+
+/** Tipos de vehículo para el avatar del panel y logística. */
+export const vehicleTypes: Record<string, string> = {
+    camioneta: 'Camioneta',
+    auto: 'Auto',
+    camion: 'Camión',
+    moto: 'Moto',
+    furgon: 'Furgón',
+};
+
 /** Motivos de entrega fallida disponibles para el chofer. */
 export const failureReasons: Record<string, string> = {
     customer_absent: 'Cliente ausente',

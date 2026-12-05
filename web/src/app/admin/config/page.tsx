@@ -9,6 +9,7 @@ import { supabaseServer } from "@/lib/supabase";
 import { regenerateApiKey } from "@/lib/companies";
 import { FEATURES, resolveFeatures, type FeatureKey } from "@/lib/features";
 import { AppShell } from "@/components/AppShell";
+import { ThemeSetting } from "@/components/ThemeSetting";
 
 export const instant = false;
 
@@ -120,6 +121,11 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                             <p className="text-[11px] text-neutral-500">Te llega un correo de confirmación a la nueva dirección.</p>
                         </div>
                     </form>
+                </div>
+
+                <div className="corners border border-neutral-200 bg-white p-5">
+                    <h2 className="mb-3 font-display text-lg font-bold uppercase">Apariencia</h2>
+                    <ThemeSetting />
                 </div>
 
                 <div className="corners border border-neutral-200 bg-white p-5">

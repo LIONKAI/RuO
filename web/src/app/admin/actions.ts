@@ -340,9 +340,13 @@ async function vehicleInput(formData: FormData, companyId: string, existing?: { 
         driverId = driver.id;
     }
 
+    const typeRaw = text(formData, 'type', 20);
+    const type = ['auto', 'camioneta', 'camion', 'moto', 'furgon'].includes(typeRaw) ? typeRaw : 'camioneta';
+
     return {
         name,
         plate,
+        type,
         capacityUnits,
         fuelLitersPerKm: String(Number.isFinite(fuel) && fuel > 0 && fuel < 10 ? fuel : 0.1),
         driverId,

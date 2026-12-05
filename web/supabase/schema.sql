@@ -40,6 +40,7 @@ create table if not exists public.vehicles (
     driver_id uuid unique references public.profiles (id) on delete set null,
     name text not null,
     plate text not null unique,
+    type text not null default 'camioneta',
     fuel_liters_per_km numeric(6, 3) not null default 0.10,
     capacity_units integer,
     depot_address text,

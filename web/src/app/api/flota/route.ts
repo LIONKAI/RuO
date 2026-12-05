@@ -18,6 +18,7 @@ export async function GET() {
 
     const rows = await db
         .select({
+            id: vehicles.id,
             vehiculo: vehicles.name,
             chofer: profiles.name,
             estado: workdays.status,
@@ -36,6 +37,7 @@ export async function GET() {
             posiciones: rows
                 .filter((r) => r.lat != null && r.lng != null)
                 .map((r) => ({
+                    id: r.id,
                     vehiculo: r.vehiculo,
                     chofer: r.chofer,
                     enCurso: r.estado === WorkdayStatus.InProgress,

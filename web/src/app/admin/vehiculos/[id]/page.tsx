@@ -8,7 +8,7 @@ import { requireAdmin } from "@/lib/auth";
 import { AppShell } from "@/components/AppShell";
 import { MapPicker } from "@/components/MapPicker";
 import { updateVehicle } from "../../actions";
-import { UserRole } from "@/lib/domain";
+import { vehicleTypes, UserRole } from "@/lib/domain";
 
 export const instant = false;
 
@@ -51,6 +51,14 @@ export default async function EditarVehiculoPage({ params, searchParams }: { par
                     <div>
                         <label className="label">Placa</label>
                         <input name="plate" required className="input" defaultValue={vehicle.plate} />
+                    </div>
+                    <div>
+                        <label className="label">Tipo de vehículo</label>
+                        <select name="type" className="input" defaultValue={vehicle.type}>
+                            {Object.entries(vehicleTypes).map(([value, label]) => (
+                                <option key={value} value={value}>{label}</option>
+                            ))}
+                        </select>
                     </div>
                     <div>
                         <label className="label">Consumo (L/km)</label>

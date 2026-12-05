@@ -31,6 +31,7 @@ export const vehicles = pgTable('vehicles', {
     driverId: uuid('driver_id').unique().references(() => profiles.id, { onDelete: 'set null' }),
     name: text('name').notNull(),
     plate: text('plate').notNull().unique(),
+    type: text('type').notNull().default('camioneta'),
     fuelLitersPerKm: numeric('fuel_liters_per_km', { precision: 6, scale: 3 }).notNull().default('0.10'),
     capacityUnits: integer('capacity_units'),
     depotAddress: text('depot_address'),
