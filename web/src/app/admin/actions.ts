@@ -8,7 +8,7 @@ import { companies, destinations, profiles, vehicles, workdays } from '@/db/sche
 import { geocode } from '@/lib/services/geocoder';
 import { RoutingServiceError } from '@/lib/services/osrm';
 import { distributeFleet, moveStopToVehicle, optimizeWorkday, todayIso } from '@/lib/queries';
-import { customerIdForPhone, customerMatcherFor } from '@/lib/customers';
+import { customerIdForPhone } from '@/lib/customers';
 import { requireAdmin } from '@/lib/auth';
 import { pushToProfile } from '@/lib/push';
 import { notifyCompany, payloadFor } from '@/lib/notify';
@@ -82,63 +82,6 @@ export async function createDestination(formData: FormData) {
     redirect(target);
 }
 
-
-/** Importación masiva: el cliente geocodifica en el navegador y envía filas listas. */
-export async function importDestinations(formData: FormData) {
-    const { companyId } = await requireAdmin();
-    const date = dateFrom(formData);
-    const back = `/admin/pedidos?fecha=${date}`;
-
-    let rows: { address: string; reference: string; phone: string | null; latitude: number; longitude: number; amount?: number | null; notes?: string | null }[] = [];
-    try {
-        const parsed = JSON.parse(String(formData.get('rows') ?? '[]'));
-        if (Array.isArray(parsed)) rows = parsed.slice(0, 200);
-    } catch {
-        redirect(withMessage(back, 'error', 'El archivo no pudo leerse.'));
-    }
-
-    const valid = rows.filter((r) =>
-        typeof r.address === 'string' && r.address.trim().length > 2
-        && typeof r.reference === 'string' && r.reference.trim().length > 0
-        && Number.isFinite(r.latitude) && Number.isFinite(r.longitude)
-        && Math.abs(r.latitude) <= 90 && Math.abs(r.longitude) <= 180);
-
-    if (valid.length === 0) redirect(withMessage(back, 'error', 'Ninguna fila tenía datos válidos.'));
-
-    let target: string;
-    try {
-        const matchCustomer = await customerMatcherFor(companyId);
-        // Inserción por lotes de 50 para no armar queries gigantes.
-        for (let i = 0; i < valid.length; i += 50) {
-            await db.insert(destinations).values(
-                valid.slice(i, i + 50).map((r) => {
-                    const phone = typeof r.phone === 'string' && r.phone.trim() ? r.phone.trim().slice(0, 30) : null;
-                    return {
-                        companyId,
-                        address: r.address.trim().slice(0, 300),
-                        reference: r.reference.trim().slice(0, 120),
-                        phone,
-                        customerId: matchCustomer(phone),
-                        latitude: r.latitude,
-                        longitude: r.longitude,
-                        amountToCollect: typeof r.amount === 'number' && r.amount > 0 ? String(Math.min(r.amount, 999999)) : null,
-                        notes: typeof r.notes === 'string' && r.notes.trim() ? r.notes.trim().slice(0, 300) : null,
-                        serviceDate: date,
-                    };
-                }),
-            );
-        }
-        revalidatePath('/admin/pedidos');
-        const skipped = rows.length - valid.length;
-        const extra = skipped > 0 ? ` (${skipped} filas incompletas o sin coordenadas se omitieron)` : '';
-        target = withMessage(back, 'ok', `${valid.length} pedidos importados al pool.${extra}`);
-    } catch (error) {
-        console.error('[importDestinations]', error);
-        target = withMessage(back, 'error', 'Error al guardar la importación.');
-    }
-
-    redirect(target);
-}
 
 /** Monto, demanda, ventana y notas leídos del formulario de pedido (compartido entre crear y editar).
  *  Si el campo ni siquiera viene en el form (función desactivada en Config),

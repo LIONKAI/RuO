@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { destinations, vehicles } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { AppShell } from "@/components/AppShell";
-import { createDestination, deleteDestination, distribute, importDestinations, requeueDestination, assignDestination } from "../actions";
+import { createDestination, deleteDestination, distribute, requeueDestination, assignDestination } from "../actions";
 import { addCustomerToPool, generateRecurring } from "../clientes/actions";
 import { poolFor, failedFor, trackingUrl } from "@/lib/queries";
 import { customersOf } from "@/lib/customers";
@@ -13,7 +13,6 @@ import { trackingLink } from "@/lib/services/whatsapp";
 import { customersDueOn, weekdaysSummary } from "@/lib/services/recurrence";
 import { todayIso, isIsoDate } from "@/lib/domain";
 import { PoolPicker } from "@/components/PoolPicker";
-import { ImportPedidos } from "@/components/ImportPedidos";
 
 export const instant = false;
 
@@ -40,12 +39,10 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
 
     return (
         <AppShell user={user} section="admin">
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <p className="eyebrow text-ruo-600">Pool · {date}</p>
-                    <h1 className="font-display text-3xl font-extrabold uppercase">Pedidos sin asignar</h1>
-                </div>
-                <div className="flex flex-wrap items-end gap-2">
+            <div className="mb-6">
+                <p className="eyebrow text-ruo-600">Pool · {date}</p>
+                <h1 className="mb-4 font-display text-3xl font-extrabold uppercase">Pedidos sin asignar</h1>
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
                     <form className="flex items-end gap-2">
                         <div>
                             <label className="label">Fecha de servicio</label>
@@ -56,15 +53,14 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
                     {customers.length > 0 && (
                         <form action={generateRecurring}>
                             <input type="hidden" name="date" value={date} />
-                            <button className="btn btn-secondary py-1.5" disabled={recurrentesPendientes.length === 0} title={recurrentesPendientes.length ? recurrentesPendientes.map((c) => c.name).join(", ") : "Sin recurrencias para esta fecha"}>
-                                ↻ Generar recurrentes ({recurrentesPendientes.length})
+                            <button className="btn btn-secondary w-full py-1.5 sm:w-auto" disabled={recurrentesPendientes.length === 0} title={recurrentesPendientes.length ? recurrentesPendientes.map((c) => c.name).join(", ") : "Sin recurrencias para esta fecha"}>
+                                ↻ Recurrentes ({recurrentesPendientes.length})
                             </button>
                         </form>
                     )}
-                    <ImportPedidos action={importDestinations} date={date} collections={feat.collections} />
-                    <form action={distribute}>
+                    <form action={distribute} className="sm:ml-auto">
                         <input type="hidden" name="date" value={date} />
-                        <button className="btn btn-primary py-1.5" disabled={pool.length === 0}>⇄ Repartir en flota ({pool.length})</button>
+                        <button className="btn btn-primary w-full py-2 sm:w-auto" disabled={pool.length === 0}>⇄ Repartir en flota ({pool.length})</button>
                     </form>
                 </div>
             </div>

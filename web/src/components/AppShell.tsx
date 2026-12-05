@@ -1,26 +1,18 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Logo } from "./Logo";
 import { NavLinks } from "./NavLinks";
 import { NotifyBell } from "./NotifyBell";
+import { ThemeToggle } from "./ThemeToggle";
+import { BottomNav } from "./BottomNav";
 import { PushSubscribe } from "./PushSubscribe";
-import { supabaseServer, type SessionUser } from "@/lib/supabase";
-
-async function logout() {
-    "use server";
-    const supabase = await supabaseServer();
-    await supabase.auth.signOut();
-    redirect("/login");
-}
+import { type SessionUser } from "@/lib/supabase";
 
 const adminNav = [
-    ["/admin", "Flota"],
+    ["/admin", "Panel"],
     ["/admin/pedidos", "Pedidos"],
     ["/admin/clientes", "Clientes", "recurring"],
     ["/admin/vehiculos", "Vehículos"],
-    ["/admin/choferes", "Choferes"],
     ["/admin/resumen", "Resumen"],
-    ["/admin/reportes", "Reportes"],
     ["/admin/config", "Config"],
 ] as const;
 
@@ -32,7 +24,7 @@ export function AppShell({ user, section, children }: { user: SessionUser; secti
     // Las secciones ligadas a una función opcional desaparecen si está apagada.
     const nav = (section === "admin" ? adminNav : section === "plataforma" ? plataformaNav : driverNav)
         .filter((item) => !item[2] || user.features[item[2] as keyof typeof user.features]);
-    const showMobileNav = nav.length > 1;
+    const showBottomNav = nav.length > 1;
 
     return (
         <div className="flex min-h-screen flex-col">
@@ -45,20 +37,12 @@ export function AppShell({ user, section, children }: { user: SessionUser; secti
                             <NavLinks items={nav} />
                         </nav>
                         {section === "admin" && <NotifyBell />}
+                        <ThemeToggle />
                         <span className="hidden text-xs text-ruo-200/60 sm:inline">{user.name}</span>
-                        <form action={logout}>
-                            <button type="submit" className="btn border-transparent bg-transparent px-2 py-1 text-sm text-ruo-100/70 hover:bg-white/10 hover:text-white">Salir</button>
-                        </form>
                     </div>
                 </div>
-                {/* Segunda fila de navegación solo en móvil */}
-                {showMobileNav && (
-                    <nav className="flex gap-1 overflow-x-auto px-4 pb-2 sm:hidden">
-                        <NavLinks items={nav} mobile />
-                    </nav>
-                )}
             </header>
-            <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:py-8">
+            <main className={`mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:py-8 ${showBottomNav ? "pb-24" : ""}`}>
                 {section !== "plataforma" && (
                     <div className="mb-4">
                         <PushSubscribe
@@ -71,6 +55,7 @@ export function AppShell({ user, section, children }: { user: SessionUser; secti
                 )}
                 {children}
             </main>
+            {showBottomNav && <BottomNav items={nav} />}
         </div>
     );
 }

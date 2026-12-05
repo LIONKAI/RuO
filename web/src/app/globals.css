@@ -309,3 +309,228 @@
         transition: none;
     }
 }
+
+/* ============================ MODO OSCURO ============================
+   Estrategia de capa superior: igual que el pase glass, estas reglas viven
+   fuera de @layer y con selector .dark — ganan sobre las utilidades sin
+   reescribir las páginas. Se activa con la clase .dark en <html> (toggle
+   del header + script anti-destello del layout). */
+
+.dark {
+    color-scheme: dark;
+}
+
+.dark body {
+    color: rgb(226 232 240);
+    background-color: #0b1219;
+    background-image:
+        linear-gradient(to right, rgb(45 212 191 / 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgb(45 212 191 / 0.05) 1px, transparent 1px),
+        radial-gradient(60rem 38rem at 12% -12%, rgb(20 184 166 / 0.16), transparent 62%),
+        radial-gradient(52rem 34rem at 92% 4%, rgb(14 116 144 / 0.13), transparent 62%),
+        radial-gradient(56rem 42rem at 55% 112%, rgb(5 150 105 / 0.12), transparent 62%),
+        linear-gradient(180deg, #0b1219 0%, #0a1518 100%);
+}
+
+/* Tarjetas de vidrio oscuro */
+.dark .corners {
+    background-color: rgb(15 23 42 / 0.55);
+    border-color: rgb(148 163 184 / 0.16) !important;
+    box-shadow:
+        0 1px 0 rgb(255 255 255 / 0.06) inset,
+        0 8px 24px -8px rgb(0 0 0 / 0.5),
+        0 2px 6px rgb(0 0 0 / 0.3);
+}
+
+.dark .corners [class*="border-neutral-100"],
+.dark .corners [class*="border-neutral-200"] {
+    border-color: rgb(148 163 184 / 0.14);
+}
+
+/* Texto: la escala neutral/slate se invierte a tonos claros legibles */
+.dark .text-neutral-900,
+.dark .text-slate-900,
+.dark .text-neutral-800,
+.dark .text-slate-800 {
+    color: rgb(241 245 249);
+}
+.dark .text-neutral-700,
+.dark .text-slate-700 {
+    color: rgb(226 232 240);
+}
+.dark .text-neutral-600,
+.dark .text-slate-600 {
+    color: rgb(178 190 203);
+}
+.dark .text-neutral-500,
+.dark .text-slate-500 {
+    color: rgb(148 163 184);
+}
+.dark .text-neutral-400,
+.dark .text-slate-400 {
+    color: rgb(122 136 152);
+}
+
+/* Acentos más luminosos para que no se hundan en el vidrio oscuro */
+.dark .text-ruo-600,
+.dark .text-ruo-700 {
+    color: var(--color-ruo-300);
+}
+.dark .text-done {
+    color: #34d399;
+}
+.dark .text-alert {
+    color: #fb7185;
+}
+
+/* Superficies blancas → vidrio oscuro translúcido */
+.dark .bg-white {
+    background-color: rgb(15 23 42 / 0.55);
+}
+.dark .bg-white\/40,
+.dark .bg-white\/50 {
+    background-color: rgb(15 23 42 / 0.35);
+}
+.dark .bg-white\/70,
+.dark .bg-white\/80,
+.dark .bg-white\/85,
+.dark .bg-white\/90 {
+    background-color: rgb(15 23 42 / 0.8);
+}
+.dark .bg-neutral-50,
+.dark .bg-slate-50 {
+    background-color: rgb(30 41 59 / 0.6);
+}
+.dark .bg-neutral-100,
+.dark .bg-slate-100 {
+    background-color: rgb(30 41 59 / 0.8);
+}
+
+/* Fondos de estado: de pastel a tinte translúcido del mismo acento */
+.dark .bg-ruo-50,
+.dark .bg-ruo-50\/70,
+.dark .bg-ruo-50\/60 {
+    background-color: rgb(20 184 166 / 0.12);
+}
+.dark .bg-done-50,
+.dark .bg-done-50\/40 {
+    background-color: rgb(5 150 105 / 0.13);
+}
+.dark .bg-alert-50,
+.dark .bg-alert-50\/40 {
+    background-color: rgb(225 29 72 / 0.13);
+}
+
+/* Bordes neutros fuera de tarjetas */
+.dark .border-neutral-100,
+.dark .border-neutral-200,
+.dark .border-slate-200 {
+    border-color: rgb(148 163 184 / 0.18);
+}
+.dark .border-ruo-200,
+.dark .border-ruo-300 {
+    border-color: rgb(45 212 191 / 0.3);
+}
+
+/* Controles */
+.dark .input {
+    background-color: rgb(2 6 23 / 0.5);
+    border-color: rgb(148 163 184 / 0.25);
+    color: rgb(241 245 249);
+}
+.dark .input::placeholder {
+    color: rgb(100 116 139 / 0.8);
+}
+.dark .input:hover {
+    border-color: rgb(148 163 184 / 0.4);
+}
+.dark .input:focus {
+    background-color: rgb(2 6 23 / 0.7);
+    border-color: var(--color-ruo-400);
+}
+.dark .input option {
+    background-color: #0f172a;
+    color: rgb(241 245 249);
+}
+
+.dark .btn-secondary {
+    background-color: rgb(15 23 42 / 0.6);
+    border-color: rgb(45 212 191 / 0.3);
+    color: var(--color-ruo-200);
+}
+.dark .btn-secondary:hover {
+    background-color: rgb(20 184 166 / 0.14);
+    border-color: rgb(45 212 191 / 0.5);
+}
+.dark .btn-ghost {
+    color: rgb(148 163 184);
+}
+.dark .btn-ghost:hover {
+    background-color: rgb(20 184 166 / 0.12);
+}
+
+.dark .label,
+.dark .eyebrow {
+    color: rgb(148 163 184);
+}
+
+/* Tags: tintes oscuros con texto luminoso */
+.dark .tag-outline {
+    background-color: rgb(15 23 42 / 0.5);
+    border-color: rgb(148 163 184 / 0.25);
+    color: rgb(148 163 184);
+}
+.dark .tag-done {
+    background-color: rgb(5 150 105 / 0.15);
+    border-color: rgb(5 150 105 / 0.35);
+    color: #34d399;
+}
+.dark .tag-alert {
+    background-color: rgb(225 29 72 / 0.15);
+    border-color: rgb(225 29 72 / 0.35);
+    color: #fb7185;
+}
+
+/* Switch: el track apagado se aclara para no perderse en el vidrio oscuro */
+.dark .switch {
+    background: rgb(71 85 105 / 0.8);
+}
+
+/* Firma del POD: el lienzo sigue siendo claro para que la tinta azul se vea */
+.dark canvas {
+    background-color: #fff;
+}
+
+/* Mapa atenuado en modo oscuro (los marcadores son HTML: no se afectan) */
+.dark .leaflet-tile {
+    filter: brightness(0.72) saturate(0.82);
+}
+.dark .leaflet-container {
+    background: #0b1219;
+}
+
+/* Scrollbar y selección acordes */
+.dark ::-webkit-scrollbar-thumb {
+    background: rgb(45 212 191 / 0.22);
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+    background: rgb(45 212 191 / 0.4);
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+.dark ::selection {
+    background: rgb(20 184 166 / 0.4);
+}
+
+/* Íconos del toggle de tema: se cruzan según .dark sin necesidad de estado */
+.theme-icon-sun {
+    display: none;
+}
+.dark .theme-icon-sun {
+    display: block;
+}
+.dark .theme-icon-moon {
+    display: none;
+}

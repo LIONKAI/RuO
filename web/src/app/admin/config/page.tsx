@@ -3,8 +3,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { companies } from "@/db/schema";
+import { companies, profiles } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
+import { supabaseServer } from "@/lib/supabase";
 import { regenerateApiKey } from "@/lib/companies";
 import { FEATURES, resolveFeatures, type FeatureKey } from "@/lib/features";
 import { AppShell } from "@/components/AppShell";
@@ -12,6 +13,39 @@ import { AppShell } from "@/components/AppShell";
 export const instant = false;
 
 const back = "/admin/config";
+
+async function logout() {
+    "use server";
+    const supabase = await supabaseServer();
+    await supabase.auth.signOut();
+    redirect("/login");
+}
+
+async function saveProfile(formData: FormData) {
+    "use server";
+    const { user, companyId } = await requireAdmin();
+    const name = String(formData.get("name") ?? "").trim().slice(0, 80);
+    const companyName = String(formData.get("company_name") ?? "").trim().slice(0, 80);
+    if (!name || !companyName) redirect(`${back}?error=${encodeURIComponent("El nombre y la empresa no pueden quedar vacíos.")}`);
+
+    await db.update(profiles).set({ name, updatedAt: new Date() }).where(eq(profiles.id, user.id));
+    await db.update(companies).set({ name: companyName, updatedAt: new Date() }).where(eq(companies.id, companyId));
+    // El nombre vive en la sesión cacheada: revalidar todo el árbol.
+    revalidatePath("/", "layout");
+    redirect(`${back}?ok=${encodeURIComponent("Datos actualizados.")}`);
+}
+
+async function changeEmail(formData: FormData) {
+    "use server";
+    await requireAdmin();
+    const email = String(formData.get("email") ?? "").trim().slice(0, 120);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) redirect(`${back}?error=${encodeURIComponent("Correo inválido.")}`);
+
+    const supabase = await supabaseServer();
+    const { error } = await supabase.auth.updateUser({ email });
+    if (error) redirect(`${back}?error=${encodeURIComponent("No se pudo cambiar el correo: " + error.message)}`);
+    redirect(`${back}?ok=${encodeURIComponent("Te enviamos un correo de confirmación a la nueva dirección — el cambio se aplica cuando lo confirmes.")}`);
+}
 
 async function regenerateKey() {
     "use server";
@@ -60,11 +94,40 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                 <h1 className="mb-6 font-display text-3xl font-extrabold uppercase">Configuración</h1>
 
             {sp.ok && <p className="mb-4 rounded-xl border border-done bg-done-50 px-3 py-2 text-sm text-done">{sp.ok}</p>}
+            {sp.error && <p className="mb-4 rounded-xl border border-alert bg-alert-50 px-3 py-2 text-sm text-alert">{sp.error}</p>}
 
             <div className="flex flex-col gap-4">
+                <div className="corners corners-accent border border-neutral-200 bg-white p-5">
+                    <h2 className="mb-3 font-display text-lg font-bold uppercase">Tu cuenta y empresa</h2>
+                    <form action={saveProfile} className="flex flex-col gap-3">
+                        <div>
+                            <label className="label">Tu nombre</label>
+                            <input name="name" required defaultValue={user.name} maxLength={80} className="input" />
+                        </div>
+                        <div>
+                            <label className="label">Nombre de la empresa</label>
+                            <input name="company_name" required defaultValue={company?.name ?? ""} maxLength={80} className="input" />
+                        </div>
+                        <button className="btn btn-primary self-start px-4 py-2 text-xs">Guardar datos</button>
+                    </form>
+                    <form action={changeEmail} className="mt-4 flex flex-col gap-2 border-t border-neutral-100 pt-4">
+                        <div>
+                            <label className="label">Correo de acceso</label>
+                            <input name="email" type="email" required defaultValue={user.email} maxLength={120} className="input" />
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <button className="btn btn-secondary px-4 py-2 text-xs">Cambiar correo</button>
+                            <p className="text-[11px] text-neutral-500">Te llega un correo de confirmación a la nueva dirección.</p>
+                        </div>
+                    </form>
+                </div>
+
                 <div className="corners border border-neutral-200 bg-white p-5">
-                    <h2 className="mb-3 font-display text-lg font-bold uppercase">{company?.name ?? "Empresa"}</h2>
-                    <p className="text-xs text-neutral-500">Los datos operativos (pedidos, vehículos, choferes) son privados de tu empresa.</p>
+                    <h2 className="mb-1 font-display text-lg font-bold uppercase">Exportar datos</h2>
+                    <p className="mb-3 text-xs text-neutral-500">
+                        Descarga tus clientes en CSV (se abre en Excel): nombre, teléfono, dirección, ubicación y condiciones habituales.
+                    </p>
+                    <a href="/api/exportar/clientes" download className="btn btn-secondary inline-block px-4 py-2 text-xs">⬇ Exportar clientes (CSV)</a>
                 </div>
 
                 <div className="corners border border-neutral-200 bg-white p-5">
@@ -122,6 +185,14 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
                         : <p className="mt-2 text-xs text-neutral-400">Sin configurar — los avisos se envían manual desde Pedidos.</p>}
                 </div>
                 )}
+
+                <div className="corners border border-neutral-200 bg-white p-5">
+                    <h2 className="mb-1 font-display text-lg font-bold uppercase">Sesión</h2>
+                    <p className="mb-3 text-xs text-neutral-500">Cierra la sesión en este dispositivo.</p>
+                    <form action={logout}>
+                        <button className="btn btn-ghost px-4 py-2 text-xs text-alert">Cerrar sesión</button>
+                    </form>
+                </div>
             </div>
             </div>
         </AppShell>

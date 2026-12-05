@@ -43,6 +43,14 @@ export default function RootLayout({
     return (
         <html lang="es" className={`${inter.variable} ${jakarta.variable} h-full antialiased`}>
             <body className="min-h-full bg-white font-sans text-neutral-900">
+                {/* Tema antes del primer pintado: lee la preferencia guardada (o la del
+                    sistema) y aplica .dark sin destello. Al ser síncrono y estar al inicio
+                    del body, corre antes de que se pinte cualquier contenido. */}
+                <script
+                    dangerouslySetInnerHTML={{
+                        __html: `try{var t=localStorage.getItem('ruo-theme');if(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark')}}catch(e){}`,
+                    }}
+                />
                 <SwRegistrar />
                 {children}
             </body>
