@@ -7,10 +7,6 @@
     {
       "path": "/api/cron/recurrentes",
       "schedule": "30 9 * * *"
-    },
-    {
-      "path": "/api/cron/atascos",
-      "schedule": "*/15 13-23 * * *"
     }
   ]
 }

@@ -5,9 +5,11 @@ import { detectarAtascos } from '@/lib/atascos';
 import { resolveFeatures } from '@/lib/features';
 
 /**
- * GET /api/cron/atascos — Vercel Cron cada 15 min en horario de reparto.
- * Respaldo de la detección en caliente de /api/avisos: genera el aviso y el
- * push aunque nadie tenga la app abierta. Protegido con CRON_SECRET.
+ * GET /api/cron/atascos — respaldo de la detección en caliente de /api/avisos.
+ * NO está en vercel.json: el plan Hobby solo admite crons diarios y una entrada
+ * de */15 min invalida el deploy completo. Al pasar a plan Pro basta agregar:
+ *   { "path": "/api/cron/atascos", "schedule": "*/15 13-23 * * *" }
+ * Mientras tanto la campana detecta atascos en caliente cada vez que la consultan.
  */
 export async function GET(request: Request) {
     const secret = process.env.CRON_SECRET;
